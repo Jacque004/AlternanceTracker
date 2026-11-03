@@ -9,7 +9,7 @@ import { mapFranceTravailItem } from './connectors/franceTravailConnector';
 import { buildMockOffers, mockConnector } from './connectors/mockConnector';
 import { deduplicateJobs, splitOffersForUpsert } from './deduplicateJobs';
 import { dedupeKeyOf, normalizeJob } from './normalizeJob';
-import { publishedSinceIso, sanitizeIlikeTerm } from '../jobOfferService';
+import { publishedSinceIso, sanitizeIlikeTerm, toIlikePattern } from '../jobOfferService';
 import { redirectUrlFromOffer, safePublicHttpUrl } from './sourceUrl';
 import type { JobOffer, NormalizedJobOffer } from './types';
 
@@ -101,6 +101,7 @@ describe('recherche', () => {
   it('nettoie les caractères spéciaux du filtre et calcule la date minimale', () => {
     expect(sanitizeIlikeTerm('  dev, (react)*  ')).toBe('dev react');
     expect(sanitizeIlikeTerm('   ')).toBeNull();
+    expect(toIlikePattern('Développeur')).toBe('*developpeur*');
     const since = publishedSinceIso('7', new Date('2026-09-29T12:00:00.000Z'));
     expect(since?.slice(0, 10)).toBe('2026-09-22');
     expect(publishedSinceIso('')).toBeNull();

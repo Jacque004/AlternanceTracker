@@ -24,6 +24,10 @@
     "supabase:login": "supabase login",
     "supabase:link": "supabase link"
   },
+  "overrides": {
+    "body-parser": "1.20.9",
+    "follow-redirects": "1.16.2"
+  },
   "devDependencies": {
     "concurrently": "^8.2.2",
     "supabase": "^2.91.0",

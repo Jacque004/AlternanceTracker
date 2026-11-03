@@ -75,8 +75,22 @@ export function hasJobAlertCriteria(alert: JobAlertCriteria): boolean {
   );
 }
 
+const ACCENTED = 'àáâäãåçéèêëíìîïñóòôöõúùûüýÿœæ';
+const PLAIN = 'aaaaaaceeeeiiiinooooouuuuyyoa';
+
+/** Minuscules, sans accent. Même table que public.fold_search. */
+export function foldSearch(value: string | null | undefined): string {
+  const lower = (value ?? '').toLocaleLowerCase('fr');
+  let folded = '';
+  for (const char of lower) {
+    const index = ACCENTED.indexOf(char);
+    folded += index >= 0 ? PLAIN[index]! : char;
+  }
+  return folded;
+}
+
 function fold(value: string | null): string {
-  return (value ?? '').toLocaleLowerCase('fr');
+  return foldSearch(value);
 }
 
 export function sameJobAlertCriteria(left: JobAlertCriteria, right: JobAlertCriteria): boolean {
@@ -121,8 +135,8 @@ export function jobAlertResultsPath(alert: JobAlertCriteria): string {
 }
 
 function includesFold(haystack: string | null | undefined, needle: string): boolean {
-  if (!haystack) return false;
-  return haystack.toLocaleLowerCase('fr').includes(needle.toLocaleLowerCase('fr'));
+  if (!haystack || !needle) return false;
+  return foldSearch(haystack).includes(foldSearch(needle));
 }
 
 function contractKind(contractType: string | null | undefined): 'stage' | 'alternance' | null {

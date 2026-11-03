@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { isSupabaseSchemaError } from '../utils/supabaseSchema';
 import { applicationDraftFromJobOffer } from './jobOffers/applicationDraft.ts';
+import { foldSearch } from './jobOffers/matchJobAlert.ts';
 import { JOB_OFFERS_PAGE_SIZE, type JobOffer, type JobOfferAdminStats, type JobOfferFacets, type JobOfferListParams, type JobOffersPage } from './jobOffers/types.ts';
 import { applicationService } from './supabaseService';
 
@@ -13,7 +14,9 @@ export function sanitizeIlikeTerm(raw: string | undefined): string | null {
 
 export function toIlikePattern(raw: string | undefined): string | null {
   const term = sanitizeIlikeTerm(raw);
-  return term ? `*${term}*` : null;
+  if (!term) return null;
+  const folded = foldSearch(term);
+  return folded ? `*${folded}*` : null;
 }
 
 export function publishedSinceIso(
@@ -69,12 +72,13 @@ export const jobOfferService = {
 
     const search = toIlikePattern(params.search);
     if (search) {
+      const pattern = search.replace(/"/g, '');
       query = query.or(
-        `title.ilike.${search},company_name.ilike.${search},description.ilike.${search},domain.ilike.${search}`
+        `title_folded.ilike."${pattern}",company_name_folded.ilike."${pattern}",description_folded.ilike."${pattern}",domain_folded.ilike."${pattern}"`
       );
     }
     const location = sanitizeIlikeTerm(params.location);
-    if (location) query = query.ilike('location', `%${location}%`);
+    if (location) query = query.ilike('location_folded', `%${foldSearch(location)}%`);
     if (params.domain) query = query.eq('domain', params.domain);
     if (params.educationLevel) query = query.eq('education_level', params.educationLevel);
     if (params.source) query = query.eq('source', params.source);

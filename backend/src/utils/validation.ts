@@ -81,7 +81,7 @@ export const applicationSchema = z.object({
     .max(255, 'Le poste ne peut pas dépasser 255 caractères')
     .trim(),
   status: z.enum(['to_apply', 'pending', 'followed_up', 'interview', 'accepted', 'rejected'], {
-    errorMap: () => ({ message: 'Statut invalide' }),
+    error: 'Statut invalide',
   }),
   applicationDate: z.string().optional().nullable(),
   responseDate: z.string().optional().nullable(),
@@ -142,7 +142,7 @@ export const applicationUpdateSchema = z.object({
     .trim()
     .optional(),
   status: z.enum(['to_apply', 'pending', 'followed_up', 'interview', 'accepted', 'rejected'], {
-    errorMap: () => ({ message: 'Statut invalide' }),
+    error: 'Statut invalide',
   }).optional(),
   applicationDate: z.string().optional().nullable(),
   responseDate: z.string().optional().nullable(),
@@ -189,15 +189,15 @@ export const applicationUpdateSchema = z.object({
 });
 
 // Middleware de validation avec Zod
-export const validate = (schema: z.ZodSchema) => {
+export const validate = (schema: z.ZodType) => {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       schema.parse(req.body);
       return next();
     } catch (error) {
       if (error instanceof z.ZodError) {
-        const errors = error.errors.map((err) => ({
-          field: err.path.join('.'),
+        const errors = error.issues.map((err) => ({
+          field: err.path.map(String).join('.'),
           message: err.message,
         }));
         const fields = errors.map((e) => e.field);

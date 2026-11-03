@@ -3,6 +3,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
+  foldSearch,
   jobAlertLabel,
   jobAlertResultsPath,
   offerMatchesAlert,
@@ -16,7 +17,8 @@ const FROM_EMAIL = Deno.env.get('FROM_EMAIL') || 'AlternanceTracker <onboarding@
 const APP_URL = (Deno.env.get('APP_URL') || 'https://jacque004.github.io/AlternanceTracker').replace(/\/$/, '');
 
 const LOOKBACK_DAYS = 30;
-const FETCH_LIMIT = 40;
+const PAGE_SIZE = 100;
+const MAX_SCAN = 1000;
 const LISTED_IN_EMAIL = 12;
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
@@ -35,7 +37,9 @@ function escapeHtml(value: string): string {
 
 function ilikePattern(raw: string | null): string | null {
   const term = plainSearchTerm(raw);
-  return term ? `*${term}*` : null;
+  if (!term) return null;
+  const folded = foldSearch(term);
+  return folded ? `*${folded}*` : null;
 }
 
 function appHref(path: string): string {
@@ -169,39 +173,49 @@ serve(async (req) => {
 
     const criteria = criteriaOf(raw);
     const since = raw.created_at > windowStart ? raw.created_at : windowStart;
-    let query = supabase
-      .from('job_offers')
-      .select('id, title, company_name, location, contract_type, education_level, domain, description, remote, source, status, is_demo')
-      .eq('status', 'active')
-      .eq('is_demo', false)
-      .gte('created_at', since);
+    const offers: OfferRow[] = [];
+    let offersError: { message: string } | null = null;
 
-    const search = ilikePattern(criteria.keywords);
-    if (search) {
-      query = query.or(
-        `title.ilike.${search},company_name.ilike.${search},description.ilike.${search},domain.ilike.${search}`
-      );
+    for (let offset = 0; offset < MAX_SCAN; offset += PAGE_SIZE) {
+      let query = supabase
+        .from('job_offers')
+        .select('id, title, company_name, location, contract_type, education_level, domain, description, remote, source, status, is_demo')
+        .eq('status', 'active')
+        .eq('is_demo', false)
+        .gte('created_at', since);
+
+      const search = ilikePattern(criteria.keywords);
+      if (search) {
+        const pattern = search.replace(/"/g, '');
+        query = query.or(
+          `title_folded.ilike."${pattern}",company_name_folded.ilike."${pattern}",description_folded.ilike."${pattern}",domain_folded.ilike."${pattern}"`
+        );
+      }
+      const location = plainSearchTerm(criteria.location);
+      if (location) query = query.ilike('location_folded', `%${foldSearch(location)}%`);
+      if (criteria.domain) query = query.eq('domain', criteria.domain);
+      if (criteria.educationLevel) query = query.eq('education_level', criteria.educationLevel);
+      if (criteria.source) query = query.eq('source', criteria.source);
+      if (criteria.remote === 'yes') query = query.eq('remote', true);
+      if (criteria.remote === 'no') query = query.eq('remote', false);
+      if (criteria.contract === 'stage') query = query.ilike('contract_type', 'Stage%');
+      else if (criteria.contract === 'alternance') query = query.ilike('contract_type', 'Alternance%');
+      else query = query.or('contract_type.ilike.Stage*,contract_type.ilike.Alternance*');
+
+      const page = await query.order('created_at', { ascending: false }).range(offset, offset + PAGE_SIZE - 1);
+      if (page.error) {
+        offersError = page.error;
+        break;
+      }
+      const rows = (page.data ?? []) as OfferRow[];
+      offers.push(...rows);
+      if (rows.length < PAGE_SIZE) break;
     }
-    const location = plainSearchTerm(criteria.location);
-    if (location) query = query.ilike('location', `%${location}%`);
-    if (criteria.domain) query = query.eq('domain', criteria.domain);
-    if (criteria.educationLevel) query = query.eq('education_level', criteria.educationLevel);
-    if (criteria.source) query = query.eq('source', criteria.source);
-    if (criteria.remote === 'yes') query = query.eq('remote', true);
-    if (criteria.remote === 'no') query = query.eq('remote', false);
-    if (criteria.contract === 'stage') query = query.ilike('contract_type', 'Stage%');
-    else if (criteria.contract === 'alternance') query = query.ilike('contract_type', 'Alternance%');
-    else query = query.or('contract_type.ilike.Stage*,contract_type.ilike.Alternance*');
 
-    const { data: offerRows, error: offersError } = await query
-      .order('created_at', { ascending: false })
-      .limit(FETCH_LIMIT);
     if (offersError) {
       console.error('Lecture offres:', offersError.message);
       continue;
     }
-
-    const offers = (offerRows ?? []) as OfferRow[];
     if (offers.length === 0) continue;
 
     const { data: delivered, error: deliveredError } = await supabase

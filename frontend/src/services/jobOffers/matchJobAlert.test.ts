@@ -75,6 +75,15 @@ describe('correspondance offre / alerte', () => {
     ).toBe(false);
   });
 
+  it('reconnaît le métier sans tenir compte des accents ni de la casse', () => {
+    const dev = normalizeJobAlertCriteria({ keywords: 'Developpeur', domain: 'Informatique' });
+    expect(offerMatchesAlert(offer({ title: 'DEVELOPPEUR FULL STACK' }), dev)).toBe(true);
+    expect(offerMatchesAlert(offer({ title: 'Développeur web', description: 'API' }), dev)).toBe(true);
+    expect(
+      sameJobAlertCriteria(dev, normalizeJobAlertCriteria({ keywords: 'Développeur', domain: 'informatique' }))
+    ).toBe(true);
+  });
+
   it('respecte télétravail, domaine et source', () => {
     const remote = normalizeJobAlertCriteria({ remote: 'yes', domain: 'Informatique', source: 'france-travail' });
     expect(offerMatchesAlert(offer({ remote: true }), remote)).toBe(true);

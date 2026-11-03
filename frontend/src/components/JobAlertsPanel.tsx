@@ -105,7 +105,11 @@ export default function JobAlertsPanel({ criteria }: JobAlertsPanelProps) {
           {ready ? (
             <p className="mt-2 text-sm font-medium text-gray-800 break-words">{jobAlertLabel(draft)}</p>
           ) : (
-            <p className="mt-2 text-sm text-gray-500">Indiquez un métier, une ville ou un filtre pour créer une alerte.</p>
+            <p className="mt-2 text-sm text-gray-500">
+              {alerts.length > 0
+                ? 'Pour une autre alerte, indiquez un métier, une ville ou un filtre. Celles déjà créées continuent de surveiller les nouvelles offres.'
+                : 'Indiquez un métier, une ville ou un filtre pour créer une alerte.'}
+            </p>
           )}
         </div>
         <button
