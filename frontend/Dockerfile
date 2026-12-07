@@ -1,8 +1,9 @@
 FROM node:22-alpine
 
-# Le frontend réexporte supabase/functions/_shared/offerPageText.ts par un
-# chemin relatif hors du dossier frontend. Le contexte de build est la racine
-# du dépôt, et l’arborescence de l’image reprend ce même décalage.
+# Le frontend importe des fichiers hors de son dossier : le texte partagé
+# Supabase et les captures de la page d’accueil (img/ à la racine). Le contexte
+# de build est la racine du dépôt, et l’arborescence de l’image reprend ce même
+# décalage.
 WORKDIR /workspace/frontend
 
 COPY frontend/package*.json ./
@@ -13,6 +14,7 @@ RUN npm install
 
 COPY frontend/ ./
 COPY supabase/functions/_shared/offerPageText.ts /workspace/supabase/functions/_shared/offerPageText.ts
+COPY img/ /workspace/img/
 
 RUN npm run build
 
