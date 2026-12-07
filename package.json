@@ -26,7 +26,8 @@
   },
   "overrides": {
     "body-parser": "1.20.9",
-    "follow-redirects": "1.16.2"
+    "follow-redirects": "1.16.2",
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
