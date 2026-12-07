@@ -34,7 +34,7 @@ const navItems = [
 ];
 
 const Layout = () => {
-  const { user } = useSupabaseAuth();
+  const { user, session } = useSupabaseAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -52,6 +52,7 @@ const Layout = () => {
   useFocusTrap(mobileMenuPanelRef, mobileNavToggleRef, mobileOpen, skipMobileFocusRestoreRef);
 
   const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+  const isMarketingHome = !session && normalizedPath === '/';
   const readingLegalDocs =
     normalizedPath === '/politique-confidentialite' || normalizedPath === '/cgu';
   const needsLegalAcceptance = Boolean(user && !hasCurrentLegalAcceptance(user));
@@ -193,7 +194,7 @@ const Layout = () => {
         Aller au contenu principal
       </a>
 
-      {mobileOpen && (
+      {!isMarketingHome && mobileOpen && (
         <button
           type="button"
           tabIndex={-1}
@@ -203,6 +204,7 @@ const Layout = () => {
         />
       )}
 
+      {!isMarketingHome && (
       <header className="sticky top-0 z-40 w-full min-w-0 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm pt-safe">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full min-w-0 box-border">
           <div className="flex items-center justify-between gap-2 min-w-0 w-full h-14 sm:h-16">
@@ -359,6 +361,7 @@ const Layout = () => {
           </div>
         )}
       </header>
+      )}
 
       {showOnboarding && !blockApp && (
         <OnboardingTour
@@ -378,13 +381,17 @@ const Layout = () => {
 
       <main
         id="main"
-        className={`flex-1 min-w-0 w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8 box-border overflow-x-hidden ${
-          normalizedPath.startsWith('/applications') ? 'max-w-screen-2xl' : 'max-w-7xl'
-        } ${
-          showOnboarding && !blockApp
-            ? 'pb-[calc(17rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
-            : 'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-safe'
-        }`}
+        className={
+          isMarketingHome
+            ? 'flex-1 min-w-0 w-full max-w-none mx-0 px-0 pt-0 pb-0 box-border overflow-x-hidden'
+            : `flex-1 min-w-0 w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8 box-border overflow-x-hidden ${
+                normalizedPath.startsWith('/applications') ? 'max-w-screen-2xl' : 'max-w-7xl'
+              } ${
+                showOnboarding && !blockApp
+                  ? 'pb-[calc(17rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
+                  : 'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-safe'
+              }`
+        }
         role="main"
       >
         {blockApp ? (
@@ -398,7 +405,7 @@ const Layout = () => {
 
       {user && !blockApp ? <MobileBottomNav /> : null}
 
-      <Footer />
+      {!isMarketingHome ? <Footer /> : null}
     </div>
     </NotificationsProvider>
   );

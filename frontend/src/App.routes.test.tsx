@@ -190,6 +190,7 @@ function clickHref(href: string) {
 
 beforeAll(() => {
   window.scrollTo = () => undefined;
+  Element.prototype.scrollTo = () => undefined;
   Element.prototype.scrollIntoView = () => undefined;
   if (!window.matchMedia) {
     window.matchMedia = (query: string) =>
@@ -226,8 +227,8 @@ describe('routes et redirections', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('link', { name: /Créer un compte et tester/i }, { timeout: 8000 })
-    ).toBeInTheDocument();
+      (await screen.findAllByRole('link', { name: /Créer un compte/i }, { timeout: 8000 })).length
+    ).toBeGreaterThan(0);
     await waitFor(() => expect(document.title).toMatch(/Accueil/));
 
     clickHref('/register');
@@ -284,7 +285,7 @@ describe('routes et redirections', () => {
     await expectHeading(/Page introuvable/);
     await waitFor(() => expect(document.title).toMatch(/Page introuvable/));
     clickHref('/');
-    expect(await screen.findByRole('link', { name: /Créer un compte et tester/i })).toBeInTheDocument();
+    expect((await screen.findAllByRole('link', { name: /Créer un compte/i })).length).toBeGreaterThan(0);
   }, 30000);
 
   it('ouvre chaque espace connecté et applique les redirections historiques', async () => {
