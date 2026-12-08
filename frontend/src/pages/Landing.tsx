@@ -148,8 +148,9 @@ function Icon({ children }: { children: ReactNode }) {
 
 function TryButton({ className = '' }: { className?: string }) {
   return (
-    <Link to="/register" className={`btn-primary min-h-[44px] px-5 py-3 text-base ${className}`}>
-      Créer un compte
+    <Link to="/register" className={`btn-primary shrink-0 px-3 sm:px-5 ${className}`}>
+      <span className="sm:hidden">S’inscrire</span>
+      <span className="hidden sm:inline">Créer un compte</span>
     </Link>
   );
 }
@@ -194,14 +195,6 @@ function DemoWindow() {
 
   return (
     <figure className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card">
-      <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-red-300" aria-hidden />
-        <span className="h-2.5 w-2.5 rounded-full bg-amber-300" aria-hidden />
-        <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" aria-hidden />
-        <span className="ml-2 min-w-0 truncate rounded-md bg-white px-3 py-1 text-xs text-gray-500 ring-1 ring-gray-200">
-          alternancetracker.fr
-        </span>
-      </div>
       <div role="tabpanel" id="demo-panel" aria-labelledby={`demo-tab-${index}`}>
         <img
           src={shot.src}
@@ -288,28 +281,29 @@ export default function Landing() {
   return (
     <div className="w-full min-w-0 bg-white text-gray-900">
       <header className="sticky top-0 z-30 border-b border-gray-200/80 bg-white/95 backdrop-blur-md pt-safe">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-2 sm:px-6 lg:px-8">
           <Link
             to="/"
             aria-label="AlternanceTracker, accueil"
-            className="inline-flex min-h-[44px] max-w-full items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
-            <Logo className="h-9 w-auto max-w-[16rem] sm:h-10 sm:max-w-none" />
+            <Logo markOnly className="h-9 w-9 sm:hidden" />
+            <Logo className="hidden h-10 w-auto sm:block" />
           </Link>
-          <nav className="grid grid-cols-2 gap-2 md:flex md:items-center" aria-label="Navigation">
+          <nav className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2" aria-label="Navigation">
             <Link
               to="/a-propos"
-              className="col-span-2 inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:col-span-1"
+              className="hidden min-h-[44px] items-center whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:inline-flex sm:px-3"
             >
               À propos
             </Link>
             <Link
               to="/login"
-              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-primary-700 hover:bg-primary-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-3"
             >
-              Se connecter
+              Connexion
             </Link>
-            <TryButton className="w-full whitespace-nowrap px-3 text-sm md:w-auto" />
+            <TryButton className="whitespace-nowrap" />
           </nav>
         </div>
       </header>
@@ -319,7 +313,7 @@ export default function Landing() {
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgb(224_242_254_/_0.9),transparent_58%)]"
           aria-hidden
         />
-        <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-12 text-center sm:px-6 sm:pb-14 sm:pt-16">
+        <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-8 text-center sm:px-6 sm:pb-14 sm:pt-16">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-4xl sm:leading-tight">
             De ta première candidature à l’alternance signée.
           </h1>
@@ -329,12 +323,8 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6 lg:px-8" aria-label="Démo du produit">
-        <DemoWindow />
-      </section>
-
-      <section className="border-t border-gray-100 bg-gray-50/80">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="border-t border-gray-100">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-16 sm:px-6 lg:px-8">
           <h2 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">Ce que tu y gagnes</h2>
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
             {benefits.map((item) => (
@@ -348,7 +338,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:py-16 sm:px-6 lg:px-8">
         <h2 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">Comment ça marche</h2>
         <ol className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           {steps.map((step, index) => (
@@ -361,8 +351,12 @@ export default function Landing() {
         </ol>
       </section>
 
+      <section className="mx-auto w-full max-w-5xl px-4 pb-10 sm:px-6 sm:pb-16 lg:px-8" aria-label="Démo du produit">
+        <DemoWindow />
+      </section>
+
       <section className="border-t border-gray-100">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-16 sm:px-6 lg:px-8">
           <h2 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">Tes données restent privées</h2>
           <p className="mt-6 max-w-3xl text-sm leading-relaxed text-gray-600 sm:text-base">
             Candidatures, CV et notes sont liés à ton compte. Ces données ne sont jamais revendues. Tu peux supprimer ton compte, et ce qui va avec, depuis ton espace.
@@ -375,21 +369,26 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-gray-200 bg-white pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]" role="contentinfo">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Logo className="h-8 w-auto" />
-            <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Pied de page">
-              <Link to="/politique-confidentialite" className="text-sm text-gray-500 hover:text-primary-700">
-                Politique de confidentialité
-              </Link>
-              <Link to="/cgu" className="text-sm text-gray-500 hover:text-primary-700">
-                Conditions générales d&apos;utilisation
-              </Link>
-            </nav>
-          </div>
-          <p className="text-sm text-gray-500">© {new Date().getFullYear()} AlternanceTracker</p>
+      <footer className="border-t border-gray-200 bg-white pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]" role="contentinfo">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-8 lg:px-8">
+          <Logo className="h-8 w-auto" />
+          <nav
+            className="flex w-full flex-col items-center gap-1 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end sm:gap-x-5"
+            aria-label="Pied de page"
+          >
+            <Link to="/a-propos" className="flex min-h-[44px] items-center justify-center px-2 text-sm text-gray-600 hover:text-primary-700 sm:min-h-0 sm:px-0">
+              À propos
+            </Link>
+            <Link to="/politique-confidentialite" className="flex min-h-[44px] items-center justify-center px-2 text-center text-sm text-gray-600 hover:text-primary-700 sm:min-h-0 sm:px-0">
+              Politique de confidentialité
+            </Link>
+            <Link to="/cgu" className="flex min-h-[44px] items-center justify-center px-2 text-center text-sm text-gray-600 hover:text-primary-700 sm:min-h-0 sm:px-0">
+              Conditions générales d&apos;utilisation
+            </Link>
+          </nav>
+          <p className="text-center text-sm text-gray-500 sm:hidden">© {new Date().getFullYear()} AlternanceTracker</p>
         </div>
+        <p className="mx-auto hidden max-w-6xl px-6 pb-2 text-sm text-gray-500 sm:block lg:px-8">© {new Date().getFullYear()} AlternanceTracker</p>
       </footer>
     </div>
   );

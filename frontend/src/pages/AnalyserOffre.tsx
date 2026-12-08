@@ -195,22 +195,22 @@ const AnalyserOffre = () => {
 
   return (
     <div className="max-w-4xl mx-auto stack-page">
-      <div className="text-center">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-          Analyser une offre d'emploi
+      <div>
+        <h1 className="text-lg font-semibold tracking-tight text-gray-900 sm:text-2xl">
+          Analyser une offre d&apos;emploi
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-gray-600">
+        <p className="mt-1 text-sm text-gray-600 sm:text-base">
           Indiquez le lien : l’offre complète (missions, profil, compétences) est récupérée pour l’analyse. Vous pouvez aussi coller le texte.
         </p>
       </div>
 
       {/* Étape 1 : Saisir l'offre */}
       <div className="bg-white shadow rounded-xl border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200 bg-gray-50">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white text-sm font-bold mr-2">1</span>
           <span className="font-semibold text-gray-900">Saisir l'offre</span>
         </div>
-        <div className="p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-5">
           <div>
             <label htmlFor="job-offer-url" className="block text-sm font-medium text-gray-700 mb-1">
               Lien de l'offre
@@ -262,11 +262,11 @@ const AnalyserOffre = () => {
 
       {/* Étape 2 : Options */}
       <div className="bg-white shadow rounded-xl border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200 bg-gray-50">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white text-sm font-bold mr-2">2</span>
           <span className="font-semibold text-gray-900">Types de conseils</span>
         </div>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className="text-sm text-gray-600 mb-4">
             Cochez les conseils que vous voulez recevoir (au moins un).
           </p>
@@ -325,13 +325,13 @@ const AnalyserOffre = () => {
       {/* Résultat */}
       {advice !== null && (
         <div ref={resultRef} className="bg-white shadow-lg rounded-xl border border-gray-200 overflow-hidden" id="conseils-offre">
-          <div className="px-6 py-4 border-b border-gray-200 bg-primary-50">
+          <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200 bg-primary-50">
             <h2 className="text-xl font-semibold text-gray-900">Vos conseils pour cette offre</h2>
             <p className="text-sm text-gray-600 mt-1">
               Utilisez ces points pour adapter votre CV, votre lettre et préparer l'entretien.
             </p>
           </div>
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <div className="rounded-lg bg-gray-50/80 p-5 text-left min-h-[200px] border border-gray-100">
               <SimpleMarkdown text={advice} />
             </div>

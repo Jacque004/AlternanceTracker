@@ -35,19 +35,19 @@ const COLUMN_BG: Record<ApplicationStatus, string> = {
   rejected: 'bg-red-50/30',
 };
 
-function useFinePointer() {
-  const [canDrag, setCanDrag] = useState(false);
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(false);
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(pointer: fine)');
-    const update = () => setCanDrag(mq.matches);
+    const mq = window.matchMedia(query);
+    const update = () => setMatches(mq.matches);
     update();
     mq.addEventListener?.('change', update);
     return () => mq.removeEventListener?.('change', update);
-  }, []);
+  }, [query]);
 
-  return canDrag;
+  return matches;
 }
 
 function relativeDay(iso: string | undefined): string | null {
@@ -404,18 +404,47 @@ export function ApplicationsKanban({
   const [dragOverColumn, setDragOverColumn] = useState<ApplicationStatus | null>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const canDrag = useFinePointer();
+  const [activeColumn, setActiveColumn] = useState<ApplicationStatus>(PIPELINE_COLUMNS[0].key);
+  const canDrag = useMedia('(pointer: fine)');
+  const compact = useMedia('(max-width: 639px)');
+  const alignedCompact = useRef(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const dragDepth = useRef<Partial<Record<ApplicationStatus, number>>>({});
 
+  useEffect(() => {
+    if (!compact || alignedCompact.current || applications.length === 0) return;
+    const first = PIPELINE_COLUMNS.find((col) => applications.some((app) => app.status === col.key));
+    if (first) setActiveColumn(first.key);
+    alignedCompact.current = true;
+  }, [compact, applications]);
+
   const updateEdges = useCallback(() => {
     const el = scrollerRef.current;
-    if (!el) return;
+    if (!el || compact) {
+      setEdges({ left: false, right: false });
+      return;
+    }
     setEdges({
       left: el.scrollLeft > 8,
       right: el.scrollLeft + el.clientWidth < el.scrollWidth - 8,
     });
-  }, []);
+
+    const rootRect = el.getBoundingClientRect();
+    const mid = rootRect.left + rootRect.width / 2;
+    let bestKey: ApplicationStatus | null = null;
+    let bestDist = Infinity;
+    el.querySelectorAll<HTMLElement>('[data-column]').forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      const dist = Math.abs(rect.left + rect.width / 2 - mid);
+      const key = section.dataset.column as ApplicationStatus | undefined;
+      if (key && dist < bestDist) {
+        bestDist = dist;
+        bestKey = key;
+      }
+    });
+    const nextColumn = bestKey;
+    if (nextColumn) setActiveColumn((current) => (current === nextColumn ? current : nextColumn));
+  }, [compact]);
 
   useLayoutEffect(() => {
     const el = scrollerRef.current;
@@ -478,6 +507,16 @@ export function ApplicationsKanban({
     await onStatusChange(id, status);
   };
 
+  const scrollToColumn = (key: ApplicationStatus) => {
+    const root = scrollerRef.current;
+    const section = root?.querySelector<HTMLElement>(`[data-column="${key}"]`);
+    if (!root || !section) return;
+    const reduce =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const left = section.getBoundingClientRect().left - root.getBoundingClientRect().left + root.scrollLeft;
+    root.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   const scrollBoard = (direction: -1 | 1) => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -508,10 +547,34 @@ export function ApplicationsKanban({
             </span>
           ) : null}
         </p>
-        <p className="text-xs text-gray-400 sm:hidden">Balayez pour voir les autres étapes.</p>
         <p className="hidden text-xs text-gray-400 sm:block">
           {canDrag ? 'Glissez une carte, ou ouvrez Déplacer.' : 'Ouvrez Déplacer pour changer d’étape.'}
         </p>
+      </div>
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-10 -mx-3 mb-2 flex gap-1.5 overflow-x-auto overscroll-x-contain bg-white/95 px-3 py-2 backdrop-blur-md sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {PIPELINE_COLUMNS.map((col) => {
+          const count = applications.filter((app) => app.status === col.key).length;
+          const active = activeColumn === col.key;
+          return (
+            <button
+              key={col.key}
+              type="button"
+              onClick={() => {
+                setActiveColumn(col.key);
+                if (!compact) scrollToColumn(col.key);
+              }}
+              aria-pressed={active}
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${
+                active
+                  ? 'border-primary-600 bg-primary-600 text-white'
+                  : 'border-gray-200 bg-white text-gray-700'
+              }`}
+            >
+              {col.label}
+              <span className={`tabular-nums ${active ? 'text-primary-100' : 'text-gray-500'}`}>{count}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="relative min-w-0">
         {edges.left ? (
@@ -546,16 +609,21 @@ export function ApplicationsKanban({
         ) : null}
         <div
           ref={scrollerRef}
-          className="overflow-x-auto overscroll-x-contain pb-1 snap-x snap-mandatory scroll-px-1 sm:snap-none"
+          className={
+            compact
+              ? ''
+              : 'overflow-x-auto overscroll-x-contain pb-1 snap-x snap-mandatory scroll-px-1 sm:snap-none'
+          }
         >
-          <div className="flex items-start gap-3 min-w-max pr-1">
-            {PIPELINE_COLUMNS.map((col) => {
+          <div className={`flex items-start gap-3 ${compact ? 'w-full' : 'min-w-max pr-1'}`}>
+            {(compact ? PIPELINE_COLUMNS.filter((col) => col.key === activeColumn) : PIPELINE_COLUMNS).map((col) => {
               const cards = applications.filter((app) => app.status === col.key);
               const isOver = dragOverColumn === col.key;
               const followUps = cards.filter((app) => applicationNeedsFollowUp(app)).length;
               return (
                 <section
                   key={col.key}
+                  data-column={col.key}
                   aria-label={`${col.label}, ${cards.length} candidature${cards.length > 1 ? 's' : ''}`}
                   onDragEnter={(event) => {
                     event.preventDefault();
@@ -574,9 +642,11 @@ export function ApplicationsKanban({
                   }}
                   onDrop={(event) => void handleDrop(col.key, event)}
                   style={{ borderTopColor: col.color }}
-                  className={`flex w-[min(78vw,18rem)] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-gray-200/90 border-t-4 shadow-sm min-h-[16rem] sm:h-[min(32rem,70dvh)] ${COLUMN_BG[col.key]} ${
-                    isOver ? 'ring-2 ring-inset ring-primary-400' : ''
-                  }`}
+                  className={`flex flex-col overflow-hidden rounded-xl border border-gray-200/90 border-t-4 shadow-sm ${COLUMN_BG[col.key]} ${
+                    compact
+                      ? 'w-full min-h-0'
+                      : 'w-[min(78vw,18rem)] shrink-0 snap-start min-h-[16rem] sm:h-[min(32rem,70dvh)]'
+                  } ${isOver ? 'ring-2 ring-inset ring-primary-400' : ''}`}
                 >
                   <header className={`shrink-0 border-b border-black/5 px-3 py-2.5 ${HEADER_BG[col.key]}`}>
                     <div className="flex items-start justify-between gap-2">
@@ -592,7 +662,11 @@ export function ApplicationsKanban({
                       </p>
                     ) : null}
                   </header>
-                  <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2 py-2">
+                  <ul
+                    className={`flex flex-col gap-2 px-2 py-2 ${
+                      compact ? '' : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain'
+                    }`}
+                  >
                     {cards.length === 0 ? (
                       <li className="flex flex-1">
                         <div

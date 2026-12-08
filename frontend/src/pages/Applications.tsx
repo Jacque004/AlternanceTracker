@@ -220,6 +220,7 @@ const Applications = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<'kanban' | 'list'>(readStoredView);
   const [movingId, setMovingId] = useState<number | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const listParams = useMemo((): ApplicationListParams => {
     const params: ApplicationListParams = { sortBy, sortOrder };
@@ -244,6 +245,12 @@ const Applications = () => {
   const list = listQuery.data?.data ?? [];
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isPending && !listQuery.data;
+  const activeFilterCount =
+    Number(Boolean(statusFilter)) +
+    Number(Boolean(dateFrom)) +
+    Number(Boolean(dateTo)) +
+    Number(sortBy !== 'created_at') +
+    Number(sortOrder !== 'desc');
 
   useEffect(() => {
     const t = setTimeout(() => setSearchDebounced(search), 300);
@@ -300,7 +307,7 @@ const Applications = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Mes candidatures</h1>
           <p className="mt-1 text-sm sm:text-base text-gray-600">
-            <span className="sm:hidden">Balayez les étapes, déplacez une carte, ou passez en liste.</span>
+            <span className="sm:hidden">Choisissez une étape, déplacez une carte, ou passez en liste.</span>
             <span className="hidden sm:inline">
               Glissez une carte d’une étape à l’autre. Les silences de plus de 7 jours sont signalés.
             </span>
@@ -477,15 +484,40 @@ const Applications = () => {
             placeholder="Rechercher (entreprise, poste, notes…)"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 min-h-[44px] sm:min-h-0 focus:border-primary-500 focus:ring-primary-500"
+            className="w-full min-w-0 rounded-lg border-gray-300 text-base sm:text-sm py-2.5 min-h-[44px] focus:border-primary-500 focus:ring-primary-500"
           />
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4 xl:items-end">
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-800"
+            >
+              {filtersOpen ? 'Masquer les filtres' : `Filtres${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
+            </button>
+            {activeFilterCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('');
+                  setDateFrom('');
+                  setDateTo('');
+                  setSortBy('created_at');
+                  setSortOrder('desc');
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-sm font-medium text-primary-700"
+              >
+                Effacer
+              </button>
+            ) : null}
+          </div>
+          <div className={`${filtersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4 xl:items-end`}>
             <label className="flex flex-col gap-1 min-w-0">
               <span className="text-xs font-medium text-gray-600">Statut</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
+                className="w-full min-w-0 min-h-[44px] rounded-lg border-gray-300 text-base sm:text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="">Tous</option>
                 {APPLICATION_STATUS_OPTIONS.map((o) => (
@@ -501,7 +533,7 @@ const Applications = () => {
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
+                className="w-full min-w-0 min-h-[44px] rounded-lg border-gray-300 text-base sm:text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
               />
             </label>
             <label className="flex flex-col gap-1 min-w-0">
@@ -510,7 +542,7 @@ const Applications = () => {
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
+                className="w-full min-w-0 min-h-[44px] rounded-lg border-gray-300 text-base sm:text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
               />
             </label>
             <label className="flex flex-col gap-1 min-w-0">
@@ -518,7 +550,7 @@ const Applications = () => {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy((e.target.value as ApplicationListParams['sortBy']))}
-                className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
+                className="w-full min-w-0 min-h-[44px] rounded-lg border-gray-300 text-base sm:text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -530,7 +562,7 @@ const Applications = () => {
               <select
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                className="w-full min-w-0 rounded-lg border-gray-300 text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
+                className="w-full min-w-0 min-h-[44px] rounded-lg border-gray-300 text-base sm:text-sm py-2.5 focus:border-primary-500 focus:ring-primary-500"
               >
                 <option value="desc">Récent / Z→A</option>
                 <option value="asc">Ancien / A→Z</option>

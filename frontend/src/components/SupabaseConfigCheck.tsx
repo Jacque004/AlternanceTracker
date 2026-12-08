@@ -26,7 +26,7 @@ const SupabaseConfigCheck = () => {
   if (!isConfigured || error) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="max-w-2xl w-full bg-white shadow-lg rounded-lg p-8">
+        <div className="max-w-2xl w-full bg-white shadow-lg rounded-lg p-5 sm:p-8">
           <div className="flex items-center mb-4">
             <div className="flex-shrink-0">
               <svg className="h-8 w-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -47,7 +47,7 @@ const SupabaseConfigCheck = () => {
                 <li>Créez un fichier <code className="bg-gray-200 px-1 rounded">.env</code> dans le dossier <code className="bg-gray-200 px-1 rounded">frontend/</code></li>
                 <li>Ajoutez les lignes suivantes :</li>
               </ol>
-              <pre className="mt-3 bg-gray-800 text-green-400 p-4 rounded overflow-x-auto text-sm">
+              <pre className="mt-3 bg-gray-800 text-green-400 p-4 rounded overflow-x-auto text-sm whitespace-pre-wrap break-all">
 {`VITE_SUPABASE_URL=https://votre-projet.supabase.co
 VITE_SUPABASE_ANON_KEY=votre_cle_anon_publique`}
               </pre>
@@ -59,7 +59,7 @@ VITE_SUPABASE_ANON_KEY=votre_cle_anon_publique`}
             <div className="mt-4">
               <button
                 onClick={() => window.location.reload()}
-                className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium"
+                className="inline-flex min-h-[44px] items-center bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md font-medium"
               >
                 Recharger la page
               </button>

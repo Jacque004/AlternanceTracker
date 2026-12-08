@@ -237,7 +237,7 @@ const ApplicationForm = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto stack-page page-shell">
+    <div className="max-w-3xl mx-auto stack-page page-shell max-lg:pb-4">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
           {isEdit ? 'Modifier la candidature' : 'Nouvelle candidature'}
@@ -247,7 +247,7 @@ const ApplicationForm = () => {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white shadow-card rounded-xl border border-gray-200 p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white shadow-card rounded-xl border border-gray-200 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 space-y-5 sm:space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <div className="sm:col-span-2 rounded-xl border border-sky-100 bg-sky-50/50 p-4 space-y-3">
             <h2 className="text-sm font-semibold text-gray-900">Importer depuis l’URL de l’offre</h2>
@@ -441,29 +441,29 @@ const ApplicationForm = () => {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-3 pt-1">
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex justify-center items-center min-h-[44px] w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"
+        {formData.companyName.trim() && formData.position.trim() && (
+          <Link
+            to={`/preparer/lettres?company=${encodeURIComponent(formData.companyName)}&position=${encodeURIComponent(formData.position)}`}
+            className="inline-flex justify-center items-center gap-1 min-h-[44px] w-full sm:w-auto text-center bg-primary-50 hover:bg-primary-100 text-primary-700 px-4 py-2.5 rounded-lg text-sm font-medium"
           >
-            {loading ? 'Enregistrement...' : isEdit ? 'Enregistrer' : 'Créer la candidature'}
-          </button>
+            Générer une lettre pour cette candidature
+          </Link>
+        )}
+        <div className="fixed inset-x-0 z-30 grid grid-cols-2 gap-2 border-t border-gray-200 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgb(0_0_0/0.05)] backdrop-blur-md bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:static lg:inset-auto lg:z-auto lg:flex lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:shadow-none">
           <button
             type="button"
             onClick={() => navigate('/applications')}
-            className="inline-flex justify-center items-center min-h-[44px] w-full sm:w-auto bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-medium"
+            className="inline-flex justify-center items-center min-h-[44px] w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-medium lg:w-auto"
           >
             Annuler
           </button>
-          {formData.companyName.trim() && formData.position.trim() && (
-            <Link
-              to={`/preparer/lettres?company=${encodeURIComponent(formData.companyName)}&position=${encodeURIComponent(formData.position)}`}
-              className="inline-flex justify-center items-center gap-1 min-h-[44px] w-full sm:w-auto text-center bg-primary-50 hover:bg-primary-100 text-primary-700 px-4 py-2.5 rounded-lg text-sm font-medium"
-            >
-              ✉️ Générer une lettre pour cette candidature
-            </Link>
-          )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex justify-center items-center min-h-[44px] w-full bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 lg:w-auto"
+          >
+            {loading ? 'Enregistrement...' : 'Enregistrer'}
+          </button>
         </div>
       </form>
 

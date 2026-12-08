@@ -78,6 +78,8 @@ export default function CalendarPage() {
   const [showInterviews, setShowInterviews] = useState(true);
   const [showRelances, setShowRelances] = useState(true);
   const [showPastInterviews, setShowPastInterviews] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [upcomingOpen, setUpcomingOpen] = useState(false);
   const upcomingScrollRef = useRef<HTMLDivElement>(null);
 
   const { upcomingItemsByDate, pastInterviews } = useMemo(() => {
@@ -299,6 +301,17 @@ export default function CalendarPage() {
                 const today = isToday(day);
                 const count = filteredItemsByDate.get(key)?.length ?? 0;
 
+                const dayItems = filteredItemsByDate.get(key) ?? [];
+                const hasUpcomingInterview = dayItems.some((item) => item.type === 'interview' && !item.isPast);
+                const hasRelance = dayItems.some((item) => item.type === 'relance');
+                const markerClass = hasUpcomingInterview
+                  ? 'bg-blue-600 text-white'
+                  : hasRelance
+                    ? 'bg-amber-500 text-amber-950'
+                    : count > 0
+                      ? 'bg-slate-500 text-white'
+                      : '';
+
                 return (
                   <button
                     key={key}
@@ -309,8 +322,13 @@ export default function CalendarPage() {
                         setViewMonth(startOfMonth(day));
                       }
                     }}
+                    aria-label={
+                      count > 0
+                        ? `${format(day, 'd MMMM', { locale: fr })}, ${count} événement${count > 1 ? 's' : ''}`
+                        : format(day, 'd MMMM', { locale: fr })
+                    }
                     className={[
-                      'relative min-h-[44px] sm:min-h-[3.25rem] md:min-h-[3.75rem] flex flex-col items-center justify-start pt-1 sm:pt-1.5 text-xs sm:text-sm transition-colors',
+                      'relative min-h-[48px] sm:min-h-[3.25rem] md:min-h-[3.75rem] flex flex-col items-center justify-center text-xs sm:text-sm transition-colors',
                       inMonth ? 'bg-white text-gray-900' : 'bg-gray-50/80 text-gray-400',
                       selected ? 'ring-2 ring-inset ring-sky-500 z-[1]' : '',
                       today && !selected ? 'font-semibold' : '',
@@ -320,38 +338,23 @@ export default function CalendarPage() {
                   >
                     <span
                       className={[
-                        'inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-xs sm:text-sm',
-                        today ? 'bg-sky-100 text-sky-900' : '',
+                        'inline-flex h-7 w-7 items-center justify-center rounded-full text-xs sm:text-sm',
+                        today && !markerClass ? 'bg-sky-100 text-sky-900' : '',
+                        markerClass,
+                        today && markerClass ? 'ring-2 ring-sky-300' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
                     >
                       {format(day, 'd')}
                     </span>
-                    {count > 0 && (
-                      <span className="mt-1 flex gap-0.5" aria-hidden>
-                        {filteredItemsByDate.get(key)!.slice(0, 3).map((item, i) => (
-                          <span
-                            key={`${item.type}-${item.application.id}-${i}`}
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              item.type === 'interview'
-                                ? item.isPast
-                                  ? 'bg-slate-400'
-                                  : 'bg-blue-500'
-                                : 'bg-amber-500'
-                            }`}
-                          />
-                        ))}
-                      </span>
-                    )}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-gray-600">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Afficher</span>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+            <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+              <label className="flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
                   checked={showInterviews}
@@ -360,14 +363,14 @@ export default function CalendarPage() {
                     if (!v && !showRelances && !showPastInterviews) return;
                     setShowInterviews(v);
                   }}
-                  className="rounded border-gray-300 text-sky-600 focus:ring-sky-500"
+                  className="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"
                 />
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex min-w-0 items-center gap-1.5 leading-tight">
                   <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" aria-hidden />
                   Entretiens
                 </span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
                   checked={showRelances}
@@ -376,14 +379,14 @@ export default function CalendarPage() {
                     if (!v && !showInterviews && !showPastInterviews) return;
                     setShowRelances(v);
                   }}
-                  className="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                  className="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
                 />
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex min-w-0 items-center gap-1.5 leading-tight">
                   <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" aria-hidden />
                   Relances
                 </span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex min-h-[44px] cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
                 <input
                   type="checkbox"
                   checked={showPastInterviews}
@@ -392,9 +395,9 @@ export default function CalendarPage() {
                     if (!v && !showInterviews && !showRelances) return;
                     setShowPastInterviews(v);
                   }}
-                  className="rounded border-gray-300 text-slate-600 focus:ring-slate-500"
+                  className="h-4 w-4 rounded border-gray-300 text-slate-600 focus:ring-slate-500"
                 />
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex min-w-0 items-center gap-1.5 leading-tight">
                   <span className="h-2 w-2 rounded-full bg-slate-400 shrink-0" aria-hidden />
                   Entretiens passés
                 </span>
@@ -470,22 +473,47 @@ export default function CalendarPage() {
               )}
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 shadow-card p-4 max-h-[min(360px,45vh)] overflow-y-auto">
-              <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-1">
-                Historique des entretiens
-              </h2>
-              <p className="text-xs text-gray-500 mb-3">Entretiens dont la date est passée.</p>
-              <PastInterviewsList
-                interviews={pastInterviews.slice(0, 12)}
-                emptyMessage="Aucun entretien passé."
-              />
+            <div className="bg-white rounded-xl border border-gray-200 shadow-card overflow-hidden">
+              <button
+                type="button"
+                className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left lg:hidden"
+                aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen((open) => !open)}
+              >
+                <span className="text-sm font-semibold uppercase tracking-wide text-gray-900">
+                  Historique des entretiens
+                </span>
+                <span aria-hidden className="text-gray-400">{historyOpen ? '–' : '+'}</span>
+              </button>
+              <div className={`${historyOpen ? 'block' : 'hidden'} border-t border-gray-100 p-4 lg:block lg:max-h-[min(360px,45vh)] lg:overflow-y-auto lg:border-t-0`}>
+                <h2 className="mb-1 hidden text-sm font-semibold uppercase tracking-wide text-gray-900 lg:block">
+                  Historique des entretiens
+                </h2>
+                <p className="mb-3 text-xs text-gray-500">Entretiens dont la date est passée.</p>
+                <PastInterviewsList
+                  interviews={pastInterviews.slice(0, 12)}
+                  emptyMessage="Aucun entretien passé."
+                />
+              </div>
             </div>
 
             <div
               ref={upcomingScrollRef}
-              className="bg-white rounded-xl border border-gray-200 shadow-card p-4 max-h-[min(420px,50vh)] lg:max-h-[min(520px,55vh)] overflow-y-auto scroll-py-2"
+              className="bg-white rounded-xl border border-gray-200 shadow-card overflow-hidden lg:max-h-[min(520px,55vh)] lg:overflow-y-auto lg:p-4 scroll-py-2"
             >
-              <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">
+              <button
+                type="button"
+                className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left lg:hidden"
+                aria-expanded={upcomingOpen}
+                onClick={() => setUpcomingOpen((open) => !open)}
+              >
+                <span className="text-sm font-semibold uppercase tracking-wide text-gray-900">
+                  Toutes les dates à venir
+                </span>
+                <span aria-hidden className="text-gray-400">{upcomingOpen ? '–' : '+'}</span>
+              </button>
+              <div className={`${upcomingOpen ? 'block' : 'hidden'} border-t border-gray-100 p-4 lg:block lg:border-t-0 lg:p-0`}>
+              <h2 className="mb-3 hidden text-sm font-semibold uppercase tracking-wide text-gray-900 lg:block">
                 Toutes les dates à venir
               </h2>
               {upcomingByMonth.length === 0 ? (
@@ -510,7 +538,7 @@ export default function CalendarPage() {
                                 setSelectedDate(date);
                                 setViewMonth(startOfMonth(parseDateOnly(date)));
                               }}
-                              className={`w-full text-left rounded-lg px-2 py-1 -mx-2 text-xs font-semibold uppercase tracking-wide mb-2 transition-colors ${
+                              className={`flex min-h-[44px] w-full items-center text-left rounded-lg px-2 py-2 -mx-2 text-xs font-semibold uppercase tracking-wide mb-2 transition-colors ${
                                 date === selectedDate ? 'bg-sky-50 text-sky-900' : 'text-gray-700 hover:bg-gray-50'
                               }`}
                             >
@@ -532,6 +560,7 @@ export default function CalendarPage() {
                   ))}
                 </ul>
               )}
+              </div>
             </div>
           </aside>
         </div>

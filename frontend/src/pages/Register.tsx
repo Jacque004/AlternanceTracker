@@ -163,7 +163,7 @@ const Register = () => {
                 name="firstName"
                 type="text"
                 required
-                className={`mt-1 block w-full px-3 py-2.5 border rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
+                className={`mt-1 block w-full min-h-[44px] px-3 py-2.5 border rounded-lg text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
                   errors.firstName ? 'border-red-300' : 'border-gray-300'
                 }`}
                 value={formData.firstName}
@@ -182,7 +182,7 @@ const Register = () => {
                 name="lastName"
                 type="text"
                 required
-                className={`mt-1 block w-full px-3 py-2.5 border rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
+                className={`mt-1 block w-full min-h-[44px] px-3 py-2.5 border rounded-lg text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
                   errors.lastName ? 'border-red-300' : 'border-gray-300'
                 }`}
                 value={formData.lastName}
@@ -202,7 +202,7 @@ const Register = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className={`mt-1 block w-full px-3 py-2.5 border rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
+                className={`mt-1 block w-full min-h-[44px] px-3 py-2.5 border rounded-lg text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
                   errors.email ? 'border-red-300' : 'border-gray-300'
                 }`}
                 value={formData.email}
@@ -223,7 +223,7 @@ const Register = () => {
                 autoComplete="new-password"
                 required
                 minLength={6}
-                className={`mt-1 block w-full px-3 py-2.5 border rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
+                className={`mt-1 block w-full min-h-[44px] px-3 py-2.5 border rounded-lg text-base text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm ${
                   errors.password ? 'border-red-300' : 'border-gray-300'
                 }`}
                 value={formData.password}
@@ -299,7 +299,7 @@ const Register = () => {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center items-center py-2.5 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="group relative w-full flex justify-center items-center min-h-[44px] py-2.5 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {loading ? (
                 <>

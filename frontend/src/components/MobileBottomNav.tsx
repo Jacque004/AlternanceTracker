@@ -64,24 +64,30 @@ export default function MobileBottomNav() {
 
   return (
     <nav
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-gray-200 bg-white/95 shadow-[0_-4px_16px_rgb(0_0_0/0.04)] backdrop-blur-md pb-[env(safe-area-inset-bottom,0px)]"
       aria-label="Navigation mobile"
     >
       <ul className="grid grid-cols-5 max-w-lg mx-auto">
         {tabs.map(({ to, label, match, icon, tour }) => {
           const active = match(location.pathname);
           return (
-            <li key={to}>
+            <li key={to} className="min-w-0">
               <Link
                 to={to}
                 data-tour={tour}
                 aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[56px] px-1 text-[11px] font-medium ${
-                  active ? 'text-primary-700' : 'text-gray-500'
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[56px] px-0.5 py-1 text-[11px] font-semibold leading-none ${
+                  active ? 'text-primary-700' : 'text-gray-500 active:text-gray-800'
                 }`}
               >
-                {icon}
-                {label}
+                <span
+                  className={`flex h-8 w-full max-w-[3.25rem] items-center justify-center rounded-full ${
+                    active ? 'bg-primary-100 text-primary-700' : ''
+                  }`}
+                >
+                  {icon}
+                </span>
+                <span className="max-w-full truncate">{label}</span>
               </Link>
             </li>
           );

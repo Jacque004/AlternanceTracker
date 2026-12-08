@@ -43,6 +43,8 @@ export function ApplicationsMonthlyChart({ monthlyData, maxBars = 12 }: Applicat
             <XAxis
               dataKey="label"
               tick={{ fontSize: 11, fill: '#6b7280' }}
+              minTickGap={16}
+              interval="preserveStartEnd"
               axisLine={{ stroke: '#e5e7eb' }}
               tickLine={false}
             />

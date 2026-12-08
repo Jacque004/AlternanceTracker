@@ -2,15 +2,17 @@ import { useId } from 'react';
 
 interface LogoProps {
   className?: string;
+  /** Icône seule, pour les barres étroites. */
+  markOnly?: boolean;
 }
 
-export default function Logo({ className = 'h-10 w-auto' }: LogoProps) {
+export default function Logo({ className = 'h-10 w-auto', markOnly = false }: LogoProps) {
   const gradientId = `logo-${useId().replace(/:/g, '')}`;
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 540 96"
+      viewBox={markOnly ? '0 0 96 96' : '0 0 540 96'}
       className={className}
       role="img"
       aria-label="AlternanceTracker"
@@ -38,19 +40,21 @@ export default function Logo({ className = 'h-10 w-auto' }: LogoProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <text
-        x="112"
-        y="63"
-        fontFamily="Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
-        fontSize="40"
-        fontWeight="700"
-        fill="#1E1B4B"
-        textLength="400"
-        lengthAdjust="spacingAndGlyphs"
-      >
-        Alternance
-        <tspan fill="#06B6D4">Tracker</tspan>
-      </text>
+      {markOnly ? null : (
+        <text
+          x="112"
+          y="63"
+          fontFamily="Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
+          fontSize="40"
+          fontWeight="700"
+          fill="#1E1B4B"
+          textLength="400"
+          lengthAdjust="spacingAndGlyphs"
+        >
+          Alternance
+          <tspan fill="#06B6D4">Tracker</tspan>
+        </text>
+      )}
     </svg>
   );
 }

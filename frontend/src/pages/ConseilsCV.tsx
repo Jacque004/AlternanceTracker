@@ -538,24 +538,24 @@ const ConseilsCV = () => {
 
   return (
     <div className="max-w-4xl mx-auto stack-page">
-      <div className="text-center mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-          Conseils CV & éditeur
-        </h1>
-        <p className="mt-2 text-gray-600">
+      <div>
+        <h2 className="text-lg font-semibold text-gray-900 sm:text-xl">
+          Éditeur et analyses
+        </h2>
+        <p className="mt-1 text-sm text-gray-600 sm:text-base">
           Éditez votre CV par sections, importez un PDF, puis lancez les analyses pour recevoir des conseils personnalisés pour votre recherche d&apos;alternance.
         </p>
       </div>
 
       {/* Onglets */}
-      <div className="border-b border-gray-200 overflow-x-auto overscroll-x-contain">
-        <nav className="flex gap-1 min-w-max sm:min-w-0" aria-label="Onglets">
+      <div className="border-b border-gray-200">
+        <nav className="grid grid-cols-2" aria-label="Onglets">
           {tabs.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`px-4 py-3 text-sm font-medium border-b-2 rounded-t transition-colors whitespace-nowrap min-h-[44px] ${
+              className={`px-2 py-3 text-sm font-medium border-b-2 rounded-t transition-colors min-h-[44px] ${
                 activeTab === id
                   ? 'border-primary-500 text-primary-600 bg-white'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -570,7 +570,7 @@ const ConseilsCV = () => {
       {activeTab === 'editer' && (
         <>
           {/* Barre d'actions */}
-          <div className="bg-white shadow-card rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[auto_auto_minmax(13rem,1fr)_auto_auto_auto] gap-2 sm:gap-3 items-stretch xl:items-center">
+          <div className="bg-white shadow-card rounded-xl border border-gray-200 p-3 sm:p-4 grid grid-cols-2 xl:grid-cols-[auto_auto_minmax(13rem,1fr)_auto_auto_auto] gap-2 sm:gap-3 items-stretch xl:items-center">
             <label className="cursor-pointer">
               <span className="inline-flex w-full items-center justify-center px-3 py-2 min-h-[44px] border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
                 Importer PDF / TXT
@@ -594,7 +594,7 @@ const ConseilsCV = () => {
             <select
               value={pdfTemplateId}
               onChange={(e) => setPdfTemplateId(e.target.value as CvPdfTemplateId)}
-              className="inline-flex items-center px-3 py-2 min-h-[44px] rounded-md text-sm font-medium text-gray-700 bg-white border border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 w-full"
+              className="col-span-2 xl:col-span-1 inline-flex items-center px-3 py-2 min-h-[44px] rounded-md text-base sm:text-sm font-medium text-gray-700 bg-white border border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 w-full"
               aria-label="Template PDF ATS"
             >
               {CV_PDF_TEMPLATES.map((t) => (

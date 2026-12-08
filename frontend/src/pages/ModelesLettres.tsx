@@ -195,11 +195,11 @@ const ModelesLettres = () => {
 
   return (
     <div className="max-w-4xl mx-auto stack-page">
-      <div className="text-center mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+      <div>
+        <h1 className="text-lg font-semibold tracking-tight text-gray-900 sm:text-2xl">
           Modèles de lettres de motivation
         </h1>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-1 text-sm text-gray-600 sm:text-base">
           Choisissez un type d'entreprise et personnalisez le modèle avec vos informations. Vous pouvez aussi générer une lettre avec l'IA à partir d'une candidature.
         </p>
       </div>
@@ -217,7 +217,7 @@ const ModelesLettres = () => {
               type="text"
               value={company}
               onChange={(e) => setCompany(e.target.value)}
-              className="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+              className="block w-full min-h-[44px] rounded-lg border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
               placeholder="Nom de l'entreprise"
             />
           </div>
@@ -227,7 +227,7 @@ const ModelesLettres = () => {
               type="text"
               value={position}
               onChange={(e) => setPosition(e.target.value)}
-              className="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+              className="block w-full min-h-[44px] rounded-lg border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
               placeholder="Intitulé du poste"
             />
           </div>
@@ -238,7 +238,7 @@ const ModelesLettres = () => {
             value={additionalContext}
             onChange={(e) => setAdditionalContext(e.target.value)}
             rows={2}
-            className="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+            className="block w-full rounded-lg border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
             placeholder="Points à mettre en avant, secteur..."
           />
         </div>

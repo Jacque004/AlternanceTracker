@@ -1,6 +1,5 @@
 import {
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -41,8 +40,9 @@ export function ApplicationsStatusChart({
           Aucune candidature à afficher pour le moment.
         </p>
       ) : (
-        <div className="mt-4 w-full min-h-[260px] sm:min-h-[280px]">
-          <ResponsiveContainer width="100%" height={280}>
+        <>
+        <div className="mt-2 h-[200px] w-full sm:h-[220px]">
+          <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={data}
@@ -71,16 +71,22 @@ export function ApplicationsStatusChart({
                   fontSize: '0.875rem',
                 }}
               />
-              <Legend
-                layout="horizontal"
-                verticalAlign="bottom"
-                iconType="circle"
-                iconSize={8}
-                wrapperStyle={{ fontSize: '0.8125rem', paddingTop: '0.75rem' }}
-              />
             </PieChart>
           </ResponsiveContainer>
         </div>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {data.map((entry) => (
+            <li
+              key={entry.key}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: entry.color }} aria-hidden />
+              <span>{entry.name}</span>
+              <span className="tabular-nums text-gray-500">{entry.value}</span>
+            </li>
+          ))}
+        </ul>
+        </>
       )}
     </div>
   );

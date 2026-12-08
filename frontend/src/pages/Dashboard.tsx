@@ -129,7 +129,7 @@ const Dashboard = () => {
           <Link
             key={item.to}
             to={item.to}
-            className={`block rounded-xl border bg-white px-3 py-3 min-h-[44px] card-hover ${
+            className={`block rounded-xl border bg-white px-3 py-3 min-h-[4.5rem] active:scale-[0.98] card-hover ${
               item.accent
                 ? 'border-emerald-200 hover:border-emerald-300'
                 : 'border-gray-200 hover:border-primary-300'
@@ -340,7 +340,7 @@ const Dashboard = () => {
                 <li key={app.id}>
                   <Link
                     to={`/applications/${app.id}/edit`}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 hover:bg-gray-50 -mx-2 px-2 rounded"
+                    className="flex min-h-[44px] flex-col justify-center gap-1 py-3 hover:bg-gray-50 -mx-2 px-2 rounded sm:flex-row sm:items-center sm:justify-between sm:gap-2"
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-gray-900">{app.companyName}</p>

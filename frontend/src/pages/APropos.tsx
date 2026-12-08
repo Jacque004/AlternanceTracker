@@ -16,11 +16,11 @@ const APropos = () => {
         <section>
           <h2 className="text-xl font-semibold text-gray-900 mb-3">Fonctionnalités</h2>
           <ul className="list-disc list-inside text-gray-600 space-y-2">
-            <li><strong>Mes candidatures</strong> — Suivez et gérez toutes vos candidatures en un seul endroit.</li>
-            <li><strong>Conseils CV</strong> — Des recommandations pour optimiser votre CV.</li>
-            <li><strong>Analyser une offre</strong> — Analysez les offres d'emploi pour mieux cibler vos candidatures.</li>
-            <li><strong>Coaching</strong> — Des ressources pour vous préparer aux entretiens.</li>
-            <li><strong>Modèles de lettres</strong> — Des exemples de lettres de motivation pour vous inspirer.</li>
+            <li><strong>Mes candidatures.</strong> Suivez et gérez toutes vos candidatures en un seul endroit.</li>
+            <li><strong>Conseils CV.</strong> Des recommandations pour optimiser votre CV.</li>
+            <li><strong>Analyser une offre.</strong> Analysez les offres d'emploi pour mieux cibler vos candidatures.</li>
+            <li><strong>Coaching.</strong> Des ressources pour vous préparer aux entretiens.</li>
+            <li><strong>Modèles de lettres.</strong> Des exemples de lettres de motivation pour vous inspirer.</li>
           </ul>
         </section>
 
@@ -33,7 +33,7 @@ const APropos = () => {
         </section>
 
         <p className="text-sm text-gray-500 pt-4 border-t border-gray-200">
-          © AlternanceTracker — Outil d'accompagnement à la recherche d'alternance.
+          © AlternanceTracker. Outil d'accompagnement à la recherche d'alternance.
         </p>
       </div>
     </div>

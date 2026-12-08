@@ -1,4 +1,4 @@
-/** Titre court de l’onglet. Le suffixe « · AlternanceTracker » est ajouté dans App. */
+/** Titre court de l’onglet. Le nom AlternanceTracker est ajouté dans App. */
 export function pageTitleFromPath(pathname: string): string {
   const path = pathname.replace(/\/$/, '') || '/';
 

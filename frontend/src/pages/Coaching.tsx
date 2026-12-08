@@ -17,11 +17,11 @@ const Coaching = () => {
 
   return (
     <div className="max-w-4xl mx-auto stack-page">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">
+      <div>
+        <h1 className="text-lg font-semibold tracking-tight text-gray-900 sm:text-2xl">
           Coaching alternance
         </h1>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-1 text-sm text-gray-600 sm:text-base">
           Les techniques détaillées pour mettre toutes les chances de votre côté et décrocher votre contrat en alternance, quel que soit votre domaine (commerce, santé, tech, bâtiment, design, etc.).
         </p>
       </div>
@@ -44,7 +44,7 @@ const Coaching = () => {
               key={id}
               type="button"
               onClick={() => setOpenSection(openSection === id ? null : id)}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-2 text-sm font-medium transition-colors ${
                 openSection === id
                   ? 'bg-primary-600 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'

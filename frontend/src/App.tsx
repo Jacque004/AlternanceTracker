@@ -88,7 +88,7 @@ function RouteTitle() {
   useEffect(() => {
     const raw = pageTitleFromPath(location.pathname);
     document.title =
-      raw === 'AlternanceTracker' ? 'AlternanceTracker' : `${raw} · AlternanceTracker`;
+      raw === 'AlternanceTracker' ? 'AlternanceTracker' : `${raw} AlternanceTracker`;
   }, [location.pathname]);
   return null;
 }

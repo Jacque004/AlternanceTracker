@@ -198,14 +198,14 @@ const Layout = () => {
         <button
           type="button"
           tabIndex={-1}
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-[45] bg-black/40 backdrop-blur-[2px] lg:hidden"
           aria-label="Fermer le menu"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {!isMarketingHome && (
-      <header className="sticky top-0 z-40 w-full min-w-0 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm pt-safe">
+      <header className="sticky top-0 z-50 w-full min-w-0 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-sm pt-safe">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full min-w-0 box-border">
           <div className="flex items-center justify-between gap-2 min-w-0 w-full h-14 sm:h-16">
             <Link
@@ -213,7 +213,8 @@ const Layout = () => {
               aria-label="AlternanceTracker, accueil"
               className="shrink-0 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 rounded-lg min-h-[44px] flex items-center px-1"
             >
-              <Logo className="h-10 w-auto sm:h-11" />
+              <Logo markOnly className="h-9 w-9 sm:hidden" />
+              <Logo className="hidden h-10 w-auto sm:block" />
             </Link>
               {user ? (
                 <nav className="hidden lg:flex lg:gap-0.5 lg:flex-1 lg:justify-center lg:px-2 min-w-0" aria-label="Navigation principale">
@@ -389,7 +390,7 @@ const Layout = () => {
               } ${
                 showOnboarding && !blockApp
                   ? 'pb-[calc(17rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
-                  : 'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-safe'
+                  : 'pb-4 lg:pb-safe'
               }`
         }
         role="main"

@@ -671,7 +671,7 @@ const Profile = () => {
           </button>
         </ProfileSection>
 
-        <div className="sticky bottom-2 sm:bottom-3 z-10 flex flex-col-reverse gap-3 rounded-2xl border border-gray-200/90 bg-white/95 p-3 sm:p-4 shadow-lg backdrop-blur-md sm:flex-row sm:items-center sm:justify-between max-w-full box-border">
+        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-20 flex max-w-full flex-col-reverse gap-3 rounded-2xl border border-gray-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-md box-border sm:flex-row sm:items-center sm:justify-between sm:p-4 lg:bottom-3">
           <p className="text-center text-xs text-gray-500 sm:text-left">Pensez à enregistrer après vos modifications.</p>
           <button
             type="submit"
