@@ -9,8 +9,9 @@ Ce guide explique comment activer l’envoi d’emails pour les **rappels** (rel
 | **Rappels** (relances + entretiens + alertes ~30 min / ~5 min) | `send-reminders` | **Souvent** (ex. toutes les 5 min) | Relances (≥ 7 jours), entretiens aujourd’hui/demain, rappels juste avant l’heure d’entretien |
 | **Résumé hebdo** | `send-weekly-summary` | Hebdo (ex. lundi 8h) | Stats + nouvelles candidatures + relances à faire |
 | **Alertes d’offres** | `send-job-alerts` | Dès qu’une offre est collectée, plus un passage de secours toutes les 15 min | E-mail immédiat pour chaque recherche enregistrée sur Offres |
+| **Relance après 14 jours** | `send-inactivity-nudge` | Une fois par jour, 8h UTC (9h ou 10h à Paris) | Un seul e-mail par période sans connexion, entre 9h et 19h heure de Paris |
 
-Les utilisateurs activent/désactivent les rappels et le résumé dans **Mon espace → Notifications**. Les alertes d’offres se créent sur **Offres** : elles envoient un e-mail dès qu’une nouvelle annonce correspond à la recherche. Les offres déjà en ligne au moment de la création ne sont pas renvoyées.
+Les utilisateurs activent/désactivent les rappels, le résumé et la relance après 14 jours dans **Mon espace → Notifications**. Les alertes d’offres se créent sur **Offres** : elles envoient un e-mail dès qu’une nouvelle annonce correspond à la recherche. Les offres déjà en ligne au moment de la création ne sont pas renvoyées.
 
 ---
 
@@ -32,7 +33,7 @@ Les utilisateurs activent/désactivent les rappels et le résumé dans **Mon esp
 
 ## 2. Edge Functions
 
-Trois fonctions sont fournies :
+Les fonctions d’envoi sont :
 
 - **`send-reminders`**  
   - Lit les utilisateurs avec `reminder_emails_enabled = true`.  
@@ -43,6 +44,13 @@ Trois fonctions sont fournies :
   - Lit les utilisateurs avec `weekly_summary_enabled = true`.  
   - Pour chacun : stats (total, par statut), dernières candidatures, nombre de relances à faire.  
   - Envoie un email de résumé par utilisateur (Resend).
+
+- **`send-inactivity-nudge`**
+  - Lit les comptes vérifiés, avec un e-mail valide, dont la dernière connexion (`last_seen_at`, ou la création du profil si elle n’a jamais eu lieu) date d’au moins 14 jours.
+  - Ignore les comptes désabonnés (`inactivity_nudge_unsubscribed`).
+  - N’envoie qu’un e-mail par période d’inactivité. La ligne `email_dispatches` (type `relance_14j`) et `inactivity_nudge_sent_at` bloquent un second passage. À la reconnexion, le marqueur est remis à zéro.
+  - N’envoie rien avant 9h ni à partir de 19h, heure de Paris. Un échec sur un compte est journalisé et n’arrête pas les autres.
+  - Le message ne contient aucun texte de CV : uniquement des compteurs et, s’il y en a une, la prochaine étape (entretien ou relance).
 
 - **`send-job-alerts`**
   - Lit les alertes actives (`job_alerts`).
@@ -61,6 +69,7 @@ supabase functions deploy send-reminders
 supabase functions deploy send-weekly-summary
 supabase functions deploy send-job-alerts
 supabase functions deploy collect-job-offers
+supabase functions deploy send-inactivity-nudge
 ```
 
 Le dépôt définit `verify_jwt = false` pour ces fonctions dans `supabase/config.toml` (appel réservé au cron avec `CRON_SECRET`). Sinon, déployez avec `--no-verify-jwt` à la place.
@@ -122,6 +131,22 @@ SELECT cron.schedule(
   $$
 );
 
+-- Relance 14 jours : une fois par jour à 8h UTC (dans la fenêtre 9h–19h à Paris, été comme hiver)
+SELECT cron.schedule(
+  'send-inactivity-nudge',
+  '0 8 * * *',
+  $$
+  SELECT net.http_post(
+    url := 'https://VOTRE_PROJECT_REF.supabase.co/functions/v1/send-inactivity-nudge',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || current_setting('app.cron_secret', true)
+    ),
+    body := '{}'::jsonb
+  ) AS request_id;
+  $$
+);
+
 -- Alertes d'offres : secours toutes les 15 minutes (la collecte les déclenche déjà)
 SELECT cron.schedule(
   'send-job-alerts',
@@ -162,6 +187,11 @@ curl -X POST "https://VOTRE_PROJECT_REF.supabase.co/functions/v1/send-weekly-sum
 curl -X POST "https://VOTRE_PROJECT_REF.supabase.co/functions/v1/send-job-alerts" \
   -H "Authorization: Bearer VOTRE_CRON_SECRET" \
   -H "Content-Type: application/json"
+
+# Relance 14 jours (une fois par jour, entre 9h et 19h heure de Paris)
+curl -X POST "https://VOTRE_PROJECT_REF.supabase.co/functions/v1/send-inactivity-nudge" \
+  -H "Authorization: Bearer VOTRE_CRON_SECRET" \
+  -H "Content-Type: application/json"
 ```
 
 Remplacer `VOTRE_PROJECT_REF` et `VOTRE_CRON_SECRET` par les valeurs réelles (secret = celui défini dans les secrets des Edge Functions).
@@ -172,8 +202,8 @@ Remplacer `VOTRE_PROJECT_REF` et `VOTRE_CRON_SECRET` par les valeurs réelles (s
 
 1. **Resend** : compte, clé API, domaine (ou email de test).
 2. **Secrets Supabase** : `RESEND_API_KEY`, `CRON_SECRET`, `FROM_EMAIL`.
-3. **Déployer** les Edge Functions `send-reminders`, `send-weekly-summary`, `send-job-alerts` et `collect-job-offers`.
-4. **Appliquer** la migration `20261023111826_job_alerts.sql`.
+3. **Déployer** les Edge Functions `send-reminders`, `send-weekly-summary`, `send-job-alerts`, `collect-job-offers` et `send-inactivity-nudge`.
+4. **Appliquer** les migrations, dont `20261023111826_job_alerts.sql` et `033_inactivity_nudge.sql`.
 5. **Planifier** :
    - soit avec pg_cron + pg_net (migration ou SQL manuel),
    - soit avec un cron externe qui envoie `Authorization: Bearer <CRON_SECRET>`.

@@ -33,7 +33,7 @@ const profileRow = {
   applications_goal: null,
   privacy_policy_accepted_at: '2026-01-15T10:00:00.000Z',
   terms_accepted_at: '2026-01-15T10:00:00.000Z',
-  privacy_policy_version: '2026-10-20',
+  privacy_policy_version: '2026-12-09',
   terms_version: '2026-10-20',
   marketing_emails_consent: false,
   in_app_notifications_enabled: true,

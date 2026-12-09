@@ -32,7 +32,15 @@ verify_jwt = false
 [functions.purge-inactive-accounts]
 verify_jwt = false
 
+# Relance unique après 14 jours sans connexion. Cron avec CRON_SECRET, ou lien de désabonnement.
+[functions.send-inactivity-nudge]
+verify_jwt = false
+
 # Droit à l'effacement, appelé par le navigateur. Le preflight OPTIONS n'envoie pas le JWT ;
 # la passerelle répondrait 401 avant la fonction. verify_jwt = false + contrôle du JWT dans le code Deno.
 [functions.delete-user]
+verify_jwt = false
+
+# Appelée par le navigateur. Le preflight OPTIONS n'envoie pas le JWT.
+[functions.simulate-cvtheque]
 verify_jwt = false

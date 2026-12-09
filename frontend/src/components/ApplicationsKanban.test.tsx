@@ -37,6 +37,9 @@ function renderBoard(
         onStatusChange={onStatusChange}
         onMarkRelance={onMarkRelance}
         movingId={props?.movingId ?? null}
+        visibilityById={props?.visibilityById}
+        onRecalculateVisibility={props?.onRecalculateVisibility}
+        recalculatingId={props?.recalculatingId}
       />
     </MemoryRouter>
   );
@@ -58,6 +61,18 @@ describe('ApplicationsKanban', () => {
       'href',
       '/preparer/lettres?company=Acme&position=D%C3%A9veloppeur'
     );
+  });
+
+  it('affiche le score de visibilité d’une offre ciblée', () => {
+    const onRecalculateVisibility = vi.fn();
+    renderBoard([pending], {
+      visibilityById: { 1: { score: 72, stale: true } },
+      onRecalculateVisibility,
+    });
+
+    expect(screen.getByText('Visibilité 72/100')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mettre à jour le score de visibilité pour Acme' }));
+    expect(onRecalculateVisibility).toHaveBeenCalledWith(1);
   });
 
   it('déplace une carte vers une autre étape', () => {

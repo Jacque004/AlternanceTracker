@@ -39,6 +39,8 @@ export interface SupabaseAuthContextType {
     inAppNotificationsEnabled?: boolean;
     applicationsGoal?: number | null;
     marketingEmailsConsent?: boolean;
+    /** true : ne plus envoyer la relance après 14 jours sans connexion */
+    inactivityNudgeUnsubscribed?: boolean;
     privacyPolicyAcceptedAt?: string;
     termsAcceptedAt?: string;
     privacyPolicyVersion?: string;

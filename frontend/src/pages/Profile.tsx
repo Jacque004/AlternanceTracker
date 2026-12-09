@@ -80,6 +80,7 @@ const Profile = () => {
     linkedinUrl: '',
     weeklySummaryEnabled: false,
     reminderEmailsEnabled: true,
+    inactivityNudgeEnabled: true,
     inAppNotificationsEnabled: true,
     applicationsGoal: '' as string | number,
   });
@@ -106,6 +107,7 @@ const Profile = () => {
         linkedinUrl: user.linkedinUrl || '',
         weeklySummaryEnabled: user.weeklySummaryEnabled ?? false,
         reminderEmailsEnabled: user.reminderEmailsEnabled ?? true,
+        inactivityNudgeEnabled: user.inactivityNudgeUnsubscribed !== true,
         inAppNotificationsEnabled: user.inAppNotificationsEnabled ?? true,
         applicationsGoal: user.applicationsGoal != null ? user.applicationsGoal : '',
       });
@@ -188,6 +190,9 @@ const Profile = () => {
         linkedinUrl: formData.linkedinUrl || undefined,
         weeklySummaryEnabled: formData.weeklySummaryEnabled,
         reminderEmailsEnabled: formData.reminderEmailsEnabled,
+        ...(typeof user?.inactivityNudgeUnsubscribed === 'boolean'
+          ? { inactivityNudgeUnsubscribed: !formData.inactivityNudgeEnabled }
+          : {}),
         inAppNotificationsEnabled: formData.inAppNotificationsEnabled,
         applicationsGoal:
           formData.applicationsGoal === ''
@@ -599,12 +604,27 @@ const Profile = () => {
                 <span className="mt-0.5 block text-gray-500">Vue d’ensemble de votre activité sur la semaine.</span>
               </span>
             </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 bg-gray-50/30 p-4 transition hover:border-primary-200 hover:bg-primary-50/20 focus-within:ring-2 focus-within:ring-primary-500/25">
+              <input
+                type="checkbox"
+                name="inactivityNudgeEnabled"
+                checked={formData.inactivityNudgeEnabled}
+                onChange={handleChange}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              />
+              <span className="text-sm leading-snug text-gray-800">
+                <span className="font-medium text-gray-900">Relance après une pause</span>
+                <span className="mt-0.5 block text-gray-500">
+                  Un seul e-mail si vous ne vous êtes pas connecté depuis 14 jours. Le lien du message coupe aussi cet envoi.
+                </span>
+              </span>
+            </label>
           </div>
         </ProfileSection>
 
         <ProfileSection
           title="Données personnelles (RGPD)"
-          description="Le fichier JSON reprend le profil, les candidatures, l’historique, les CV, les lettres, les analyses, les préparations d’entretien, les notifications, les alertes d’offres, les clics sur les offres, le compte de connexion, et le calendrier de rythme enregistré dans ce navigateur."
+          description="Le fichier JSON reprend le profil, les candidatures, l’historique, les CV, les lettres, les analyses, les préparations d’entretien, les notifications, le journal des e-mails de relance, les alertes d’offres, les clics sur les offres, le compte de connexion, et le calendrier de rythme enregistré dans ce navigateur."
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
             <button

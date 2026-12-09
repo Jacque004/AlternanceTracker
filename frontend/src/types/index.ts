@@ -27,6 +27,8 @@ export interface User {
   weeklySummaryEnabled?: boolean;
   /** Recevoir les rappels (relances, entretiens) par email */
   reminderEmailsEnabled?: boolean;
+  /** Ne plus recevoir l’e-mail unique après 14 jours sans connexion */
+  inactivityNudgeUnsubscribed?: boolean;
   /** Recevoir les notifications in-app (icône cloche) */
   inAppNotificationsEnabled?: boolean;
   /** Accès au panneau d'administration */

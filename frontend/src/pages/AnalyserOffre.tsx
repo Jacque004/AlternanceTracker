@@ -5,6 +5,7 @@ import toast from '../components/toast';
 import { userFacingErrorMessage } from '../utils/errorMessage';
 import { normalizeJobOfferUrl } from '../utils/jobOfferUrl';
 import { offerTextFromMetadata } from '../utils/jobOfferImport';
+import { CvthequeVisibility } from '../components/CvthequeVisibility';
 
 /** Affiche un texte type markdown de façon lisible (titres ##, listes -, gras **) */
 const renderInlineMarkdown = (raw: string) => {
@@ -337,6 +338,10 @@ const AnalyserOffre = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {advice !== null && (
+        <CvthequeVisibility offerText={offerText} jobUrl={jobOfferUrl} />
       )}
     </div>
   );

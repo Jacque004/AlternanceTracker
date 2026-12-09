@@ -19,6 +19,7 @@ import { isSupabaseSchemaError } from '../utils/supabaseSchema';
 import { normalizeApplicationStatus } from '../utils/applicationStatus';
 import { weekStartIso } from '../utils/weeklyEffort';
 import { loadRhythmConfig, loadShareIdentity } from '../utils/rhythmCalendar';
+import { normalizeCvthequeResult, type CvthequeResult } from '../utils/cvthequeVisibility';
 
 /** JWT session pour appeler les Edge Functions protégées (pas la clé anon en Bearer). */
 async function getUserAccessTokenForEdgeFunctions(): Promise<string> {
@@ -619,6 +620,56 @@ export const aiService = {
     return { advice, offerText };
   },
 
+  /** Simule les recherches CVthèque Hellowork pour une offre et un CV. */
+  simulateCvtheque: async (params: { offerText: string; cvText: string }): Promise<CvthequeResult> => {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') || '';
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+    if (!supabaseUrl || !supabaseAnonKey) {
+      throw new Error('Configuration Supabase manquante (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).');
+    }
+
+    const accessToken = await getUserAccessTokenForEdgeFunctions();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28_000);
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/simulate-cvtheque`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+          apikey: supabaseAnonKey,
+        },
+        body: JSON.stringify({
+          offerText: params.offerText.trim(),
+          cvText: params.cvText.trim(),
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = body?.error || body?.message || res.statusText || `Erreur ${res.status}`;
+        throw new Error(message);
+      }
+      if (body?.error) throw new Error(body.error);
+      try {
+        return normalizeCvthequeResult(body);
+      } catch (parseError) {
+        throw new Error(
+          parseError instanceof Error
+            ? parseError.message
+            : 'La réponse de l’IA est illisible. Relancez la simulation.',
+        );
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('La simulation a pris trop de temps. Réessayez dans un instant.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
   /**
    * Récupère entreprise / intitulé / extrait depuis l’URL d’une offre (Edge Function, JWT utilisateur).
    */
@@ -976,6 +1027,7 @@ export const rgpdService = {
       notificationsRes,
       clicksRes,
       alertsRes,
+      dispatchesRes,
     ] = await Promise.all([
       supabase.from('users').select('*').eq('id', authUser.id).single(),
       supabase.from('applications').select('*').eq('user_id', authUser.id).order('created_at', { ascending: false }),
@@ -1006,6 +1058,11 @@ export const rgpdService = {
         .select('id, label, keywords, location, domain, education_level, contract, remote, source, active, created_at, updated_at')
         .eq('user_id', authUser.id)
         .order('created_at', { ascending: false }),
+      supabase
+        .from('email_dispatches')
+        .select('id, occurred_at, email_type, status')
+        .eq('user_id', authUser.id)
+        .order('occurred_at', { ascending: false }),
     ]);
 
     if (profileRes.error) throw profileRes.error;
@@ -1018,6 +1075,7 @@ export const rgpdService = {
     if (notificationsRes.error) throw notificationsRes.error;
     if (clicksRes.error) throw clicksRes.error;
     if (alertsRes.error && !isSupabaseSchemaError(alertsRes.error)) throw alertsRes.error;
+    if (dispatchesRes.error && !isSupabaseSchemaError(dispatchesRes.error)) throw dispatchesRes.error;
 
     const identities = Array.isArray(authUser.identities)
       ? authUser.identities.map((identity) => identity.provider)
@@ -1043,6 +1101,7 @@ export const rgpdService = {
       notifications: notificationsRes.data ?? [],
       jobOfferClicks: clicksRes.data ?? [],
       jobAlerts: alertsRes.error ? [] : (alertsRes.data ?? []),
+      emailDispatches: dispatchesRes.error ? [] : (dispatchesRes.data ?? []),
       browser: {
         rhythmCalendar: loadRhythmConfig(),
         rhythmShareIncludesNameAndSchool: loadShareIdentity(),

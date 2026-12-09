@@ -27,16 +27,19 @@ const USER_PROFILE_SELECT =
 
 const LAST_SEEN_DAY_KEY = 'alternancetracker_last_seen_day';
 
-function touchLastSeen(userId: string) {
+function touchLastSeen(userId: string, force = false) {
   try {
     const today = new Date().toISOString().slice(0, 10);
-    if (localStorage.getItem(LAST_SEEN_DAY_KEY) === today) return;
+    const key = `${LAST_SEEN_DAY_KEY}:${userId}`;
+    if (!force && localStorage.getItem(key) === today) return;
+    // La colonne last_seen_at est la dernière connexion. Un trigger remet
+    // inactivity_nudge_sent_at à zéro quand cette date avance.
     void supabase
       .from('users')
       .update({ last_seen_at: new Date().toISOString() })
       .eq('id', userId)
       .then(({ error }) => {
-        if (!error) localStorage.setItem(LAST_SEEN_DAY_KEY, today);
+        if (!error) localStorage.setItem(key, today);
       });
   } catch {
     // stockage local indisponible
@@ -118,7 +121,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
 
       setSession(session);
       if (session?.user) {
-        loadUserProfile(session.user);
+        loadUserProfile(session.user, event === 'SIGNED_IN');
       } else {
         setUser(null);
         setLoading(false);
@@ -175,7 +178,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
       });
   };
 
-  const loadUserProfile = async (authUser: User) => {
+  const loadUserProfile = async (authUser: User, forceLastSeen = false) => {
     try {
       // Garantit que la ligne dans `public.users` existe (fonction SECURITY DEFINER)
       // pour que le tutoriel onboarding puisse s'afficher immédiatement après inscription.
@@ -295,7 +298,21 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
               : undefined,
       }));
       if (appUser.onboardingCompletedAt === undefined) attachOnboardingFlag(authUser.id);
-      touchLastSeen(authUser.id);
+      touchLastSeen(authUser.id, forceLastSeen);
+
+      void supabase
+        .from('users')
+        .select('inactivity_nudge_unsubscribed')
+        .eq('id', authUser.id)
+        .single()
+        .then(({ data, error: nudgeError }) => {
+          if (nudgeError) return;
+          setUser((prev) =>
+            prev && String(prev.id) === authUser.id
+              ? { ...prev, inactivityNudgeUnsubscribed: data?.inactivity_nudge_unsubscribed === true }
+              : prev
+          );
+        });
 
       if (!isInAppNotificationsColumnMissing()) {
         void supabase
@@ -468,6 +485,7 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     reminderEmailsEnabled?: boolean;
     inAppNotificationsEnabled?: boolean;
     marketingEmailsConsent?: boolean;
+    inactivityNudgeUnsubscribed?: boolean;
     privacyPolicyAcceptedAt?: string;
     termsAcceptedAt?: string;
     privacyPolicyVersion?: string;
@@ -497,6 +515,9 @@ export const SupabaseAuthProvider = ({ children }: { children: ReactNode }) => {
     if (data.inAppNotificationsEnabled !== undefined) updates.in_app_notifications_enabled = data.inAppNotificationsEnabled;
     if (data.applicationsGoal !== undefined) updates.applications_goal = data.applicationsGoal === null || data.applicationsGoal === 0 ? null : data.applicationsGoal;
     if (data.marketingEmailsConsent !== undefined) updates.marketing_emails_consent = data.marketingEmailsConsent;
+    if (data.inactivityNudgeUnsubscribed !== undefined) {
+      updates.inactivity_nudge_unsubscribed = data.inactivityNudgeUnsubscribed;
+    }
     if (data.privacyPolicyAcceptedAt !== undefined) {
       updates.privacy_policy_accepted_at = data.privacyPolicyAcceptedAt;
     }

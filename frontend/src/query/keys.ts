@@ -10,6 +10,9 @@ export const queryKeys = {
     interviewPrep: (id: number) => ['applications', 'interview-prep', id] as const,
     interviewPreps: (ids: number[]) => ['applications', 'interview-preps', ids] as const,
   },
+  cvtheque: {
+    all: ['cvtheque-simulations'] as const,
+  },
   jobOffers: {
     all: ['job-offers'] as const,
     list: (params: JobOfferListParams) => ['job-offers', 'list', params] as const,

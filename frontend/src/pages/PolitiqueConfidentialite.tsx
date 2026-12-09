@@ -61,6 +61,7 @@ const PolitiqueConfidentialite = () => (
         <li><strong>Candidatures</strong> : entreprise, poste, statut, dates, notes, URL, historique des changements</li>
         <li><strong>Documents</strong> : CV, lettres, analyses, préparations d’entretien</li>
         <li><strong>Notifications</strong> : messages affichés dans l’application, et e-mails de service si vous les laissez actifs</li>
+        <li><strong>Relance après une pause</strong> : date d’envoi, type et statut de l’e-mail, sans contenu de CV</li>
         <li><strong>Offres</strong> : recherches enregistrées pour les alertes e-mail, et identifiant de l’offre lorsque vous cliquez sur « Voir l’offre »</li>
         <li><strong>Calendrier de rythme</strong> : réglages, nom et école saisis, enregistrés dans ce navigateur uniquement</li>
         <li><strong>Connexion</strong> : date de dernière ouverture de l’application, utilisée pour la durée de conservation</li>
@@ -78,7 +79,8 @@ const PolitiqueConfidentialite = () => (
         </li>
         <li>
           <strong>Intérêt légitime</strong> : sécurité du service, prévention des abus, statistiques internes
-          des clics sur les offres, e-mails de rappel activés par défaut (vous pouvez les couper dans Mon espace)
+          des clics sur les offres, e-mails de rappel activés par défaut, et un seul e-mail si vous n’ouvrez
+          pas le service pendant 14 jours (vous pouvez les couper dans Mon espace, ou depuis le lien du message)
         </li>
         <li>
           <strong>Obligation légale</strong> : réponse à une demande d’exercice de droits ou à une autorité
@@ -180,7 +182,7 @@ const PolitiqueConfidentialite = () => (
         <li><strong>Rectification</strong> : Mon espace, et modification de vos candidatures</li>
         <li><strong>Effacement</strong> : « Supprimer mon compte » dans Mon espace, ou sur l’écran de confirmation si vous ne souhaitez pas accepter les documents</li>
         <li><strong>Opposition et limitation</strong> : par e-mail à {legalConfig.contactEmail}</li>
-        <li><strong>E-mails de rappel</strong> : désactivation dans Mon espace, sans supprimer le compte</li>
+        <li><strong>E-mails de rappel</strong> : désactivation dans Mon espace, ou via le lien de la relance après 14 jours, sans supprimer le compte</li>
       </ul>
       <p className="mt-2">
         Vous pouvez aussi introduire une réclamation auprès de la CNIL :{' '}

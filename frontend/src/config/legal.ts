@@ -27,8 +27,8 @@ export const legalConfig = {
   /** Nom du service affiché */
   serviceName: 'AlternanceTracker',
   /** Date de dernière mise à jour des pages légales */
-  lastLegalUpdate: '2026-10-20',
-  policyVersion: '2026-10-20',
+  lastLegalUpdate: '2026-12-09',
+  policyVersion: '2026-12-09',
   termsVersion: '2026-10-20',
   minimumAge: 15,
   /** Mois sans ouverture de session avant suppression, après e-mail d’avertissement */
@@ -97,7 +97,7 @@ export const legalProcessors = [
   },
   {
     name: 'Resend',
-    role: 'E-mails de rappel, résumé hebdomadaire et avertissement avant suppression d’un compte inactif, lorsque l’envoi est configuré.',
+    role: 'E-mails de rappel, résumé hebdomadaire, relance après 14 jours sans connexion et avertissement avant suppression d’un compte inactif, lorsque l’envoi est configuré.',
     place: 'États-Unis.',
   },
 ] as const;

@@ -9,12 +9,21 @@ import {
   type ApplicationStatus,
 } from '../utils/applicationStatus';
 import { formatDisplayDate, formatDisplayTime, getCalendarDaysAgo } from '../utils/dateDisplay';
+import { VisibilityScore } from './VisibilityScore';
+
+export interface VisibilityBadge {
+  score: number;
+  stale: boolean;
+}
 
 interface ApplicationsKanbanProps {
   applications: Application[];
   onStatusChange: (id: number, status: ApplicationStatus) => Promise<void>;
   onMarkRelance?: (id: number) => Promise<void>;
   movingId: number | null;
+  visibilityById?: Record<number, VisibilityBadge>;
+  onRecalculateVisibility?: (id: number) => void;
+  recalculatingId?: number | null;
 }
 
 const HEADER_BG: Record<ApplicationStatus, string> = {
@@ -285,6 +294,9 @@ function KanbanCard({
   onDragEnd,
   onStatusChange,
   onMarkRelance,
+  visibility,
+  onRecalculateVisibility,
+  recalculating,
 }: {
   app: Application;
   badgeClass: string;
@@ -295,6 +307,9 @@ function KanbanCard({
   onDragEnd: () => void;
   onStatusChange: (status: ApplicationStatus) => void;
   onMarkRelance?: () => void;
+  visibility?: VisibilityBadge;
+  onRecalculateVisibility?: () => void;
+  recalculating?: boolean;
 }) {
   const cue = cardCue(app);
   const needsFollowUp = applicationNeedsFollowUp(app);
@@ -351,6 +366,15 @@ function KanbanCard({
           <p className="mt-0.5 text-xs leading-snug text-gray-500 line-clamp-2">{app.position}</p>
         </Link>
       </div>
+      {visibility ? (
+        <VisibilityScore
+          score={visibility.score}
+          stale={visibility.stale}
+          updating={recalculating}
+          companyName={app.companyName}
+          onUpdate={onRecalculateVisibility}
+        />
+      ) : null}
       {detail ? <p className="mt-1.5 truncate text-xs text-gray-500">{detail}</p> : null}
       {cue ? (
         <p className={`mt-1.5 flex flex-wrap items-center gap-1.5 text-xs ${cueTextClass}`}>
@@ -400,6 +424,9 @@ export function ApplicationsKanban({
   onStatusChange,
   onMarkRelance,
   movingId,
+  visibilityById,
+  onRecalculateVisibility,
+  recalculatingId,
 }: ApplicationsKanbanProps) {
   const [dragOverColumn, setDragOverColumn] = useState<ApplicationStatus | null>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
@@ -693,6 +720,13 @@ export function ApplicationsKanban({
                             onStatusChange={(status) => void onStatusChange(app.id, status)}
                             onMarkRelance={
                               onMarkRelance ? () => void onMarkRelance(app.id) : undefined
+                            }
+                            visibility={visibilityById?.[app.id]}
+                            recalculating={recalculatingId === app.id}
+                            onRecalculateVisibility={
+                              onRecalculateVisibility
+                                ? () => onRecalculateVisibility(app.id)
+                                : undefined
                             }
                           />
                         </li>

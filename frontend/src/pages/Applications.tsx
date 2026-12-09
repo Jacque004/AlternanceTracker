@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import toast from '../components/toast';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { applicationService, dashboardService } from '../services/supabaseService';
+import { cvthequeSimulationService } from '../services/cvthequeService';
+import { VisibilityScore } from '../components/VisibilityScore';
 import type { Application, ApplicationListParams } from '../types';
 import { SkeletonList } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -21,7 +23,7 @@ import {
   formatTodayDisplay,
 } from '../utils/dateDisplay';
 import { queryKeys } from '../query/keys';
-import { invalidateApplicationCaches } from '../query/client';
+import { invalidateApplicationCaches, queryClient } from '../query/client';
 
 const VIEW_STORAGE_KEY = 'applications-view';
 
@@ -220,6 +222,7 @@ const Applications = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [view, setView] = useState<'kanban' | 'list'>(readStoredView);
   const [movingId, setMovingId] = useState<number | null>(null);
+  const [recalculatingId, setRecalculatingId] = useState<number | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const listParams = useMemo((): ApplicationListParams => {
@@ -241,6 +244,32 @@ const Applications = () => {
         : applicationService.getAll({ ...listParams, page, pageSize: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
+
+  const visibilityQuery = useQuery({
+    queryKey: queryKeys.cvtheque.all,
+    queryFn: () => cvthequeSimulationService.listSummaries(),
+  });
+
+  const visibilityById = useMemo(() => {
+    const map: Record<number, { score: number; stale: boolean }> = {};
+    for (const item of visibilityQuery.data ?? []) {
+      map[item.applicationId] = { score: item.score, stale: item.stale };
+    }
+    return map;
+  }, [visibilityQuery.data]);
+
+  const handleRecalculateVisibility = async (id: number) => {
+    setRecalculatingId(id);
+    try {
+      const score = await cvthequeSimulationService.recalculate(id);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.cvtheque.all });
+      toast.success(`Score de visibilité mis à jour : ${score}/100`);
+    } catch (err) {
+      toast.error(userFacingErrorMessage(err, 'Impossible de mettre à jour le score de visibilité.'));
+    } finally {
+      setRecalculatingId(null);
+    }
+  };
 
   const list = listQuery.data?.data ?? [];
   const total = listQuery.data?.total ?? 0;
@@ -595,6 +624,9 @@ const Applications = () => {
               onStatusChange={handleStatusChange}
               onMarkRelance={handleMarkRelance}
               movingId={movingId}
+              visibilityById={visibilityById}
+              onRecalculateVisibility={(id) => void handleRecalculateVisibility(id)}
+              recalculatingId={recalculatingId}
             />
           ) : (
             <>
@@ -627,6 +659,17 @@ const Applications = () => {
                       {applicationStatusLabel(app.status)}
                     </span>
                   </Link>
+                  {visibilityById[app.id] ? (
+                    <div className="px-3 sm:px-0 sm:self-center">
+                      <VisibilityScore
+                        score={visibilityById[app.id].score}
+                        stale={visibilityById[app.id].stale}
+                        updating={recalculatingId === app.id}
+                        companyName={app.companyName}
+                        onUpdate={() => void handleRecalculateVisibility(app.id)}
+                      />
+                    </div>
+                  ) : null}
                   <Link
                     to={`/preparer/lettres?company=${encodeURIComponent(app.companyName)}&position=${encodeURIComponent(app.position)}`}
                     className="shrink-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-h-0 sm:min-w-0 px-3 py-2 text-sm text-primary-600 hover:bg-primary-50 rounded-lg self-end sm:self-center"
