@@ -14,6 +14,7 @@ RUN npm install
 
 COPY frontend/ ./
 COPY supabase/functions/_shared/offerPageText.ts /workspace/supabase/functions/_shared/offerPageText.ts
+COPY supabase/functions/_shared/cvthequeResult.ts /workspace/supabase/functions/_shared/cvthequeResult.ts
 COPY img/ /workspace/img/
 
 RUN npm run build
