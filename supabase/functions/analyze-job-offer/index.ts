@@ -84,16 +84,36 @@ ${parts.join('\n\n')}`;
 
 type GeminiPart = { text?: string; thought?: boolean };
 
-function geminiGenerationConfig(model: string): Record<string, unknown> {
-  const config: Record<string, unknown> = {
+function geminiGenerationConfig(): Record<string, unknown> {
+  // Gemini 3 ignore temperature et refuse thinkingBudget (400). thinkingLevel LOW
+  // garde une réponse visible sans consommer le plafond de tokens en raisonnement.
+  return {
     maxOutputTokens: 8192,
-    temperature: 0.35,
+    thinkingConfig: { thinkingLevel: 'LOW' },
   };
-  // Sur Gemini 2.5, le raisonnement interne est décompté dans maxOutputTokens et coupe la réponse visible.
-  if (/2\.5|flash-latest|gemini-3/i.test(model)) {
-    config.thinkingConfig = { thinkingBudget: 0 };
+}
+
+function summarizeProviderError(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: { code?: number; status?: string; message?: string };
+    };
+    const code = parsed.error?.code;
+    const status = parsed.error?.status || '';
+    if (code === 429 || status === 'RESOURCE_EXHAUSTED') {
+      return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
+    }
+    if (parsed.error?.message) {
+      const msg = parsed.error.message.replace(/\s+/g, ' ').trim();
+      return msg.length > 180 ? `${msg.slice(0, 180)}…` : msg;
+    }
+  } catch {
+    // corps non JSON
   }
-  return config;
+  if (/quota|rate.?limit|resource_exhausted|429/i.test(raw)) {
+    return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
+  }
+  return 'L’analyse IA a échoué. Réessayez dans quelques minutes.';
 }
 
 function textFromGemini(data: {
@@ -120,7 +140,7 @@ async function generateGemini(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: geminiGenerationConfig(model),
+        generationConfig: geminiGenerationConfig(),
       }),
     },
   );
@@ -133,12 +153,13 @@ async function generateGemini(
 
 async function callGemini(offerText: string, promptSuffix: string): Promise<string> {
   const fullPrompt = PROMPT_PREFIX + wrapUserData('offre', offerText) + '\n' + promptSuffix;
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
   let lastError = '';
   for (const model of modelsToTry) {
     const first = await generateGemini(model, fullPrompt);
     if ('error' in first) {
-      lastError = first.error;
+      console.error(`analyze-job-offer ${model}: ${first.error.slice(0, 400)}`);
+      lastError = summarizeProviderError(first.error);
       continue;
     }
     if (!first.truncated) return first.text;
@@ -163,7 +184,7 @@ async function callOpenAI(offerText: string, promptSuffix: string): Promise<stri
       'Authorization': `Bearer ${OPENAI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: 'Tu es un expert RH spécialisé alternance. Tu donnes des conseils concrets, spécifiques à l\'offre fournie, en markdown et en français. Tu cites les mots-clés et éléments de l\'offre.' },
         { role: 'user', content: prompt },
@@ -195,7 +216,7 @@ async function callOpenAI(offerText: string, promptSuffix: string): Promise<stri
       'Authorization': `Bearer ${OPENAI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: 'gpt-3.5-turbo',
+      model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: 'Tu continues une analyse RH en français, sans répéter le début.' },
         {
@@ -304,7 +325,17 @@ serve(async (req) => {
       { resume: opts.resume, cv: opts.cv, lettre: false, entretien: false },
       { resume: false, cv: false, lettre: opts.lettre, entretien: opts.entretien },
     ].filter((group) => group.resume || group.cv || group.lettre || group.entretien);
-    const generate = GEMINI_API_KEY ? callGemini : callOpenAI;
+    const generate = async (text: string, suffix: string): Promise<string> => {
+      if (GEMINI_API_KEY) {
+        try {
+          return await callGemini(text, suffix);
+        } catch (geminiError) {
+          if (!OPENAI_API_KEY) throw geminiError;
+          console.error('analyze-job-offer: Gemini en échec, secours OpenAI');
+        }
+      }
+      return callOpenAI(text, suffix);
+    };
     let advice: string;
     try {
       const parts: string[] = [];
@@ -313,6 +344,7 @@ serve(async (req) => {
       }
       advice = parts.filter((part) => part.trim()).join('\n\n');
     } catch (e) {
+      console.error('analyze-job-offer:', e?.message || e);
       return new Response(
         JSON.stringify({ error: e?.message || 'Erreur lors de l\'analyse' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
