@@ -12,6 +12,11 @@ import {
   NIVEAU_LABEL,
   OU_LABEL,
   cvContentToPlainText,
+  withoutJobBoardNames,
+  type CvthequeAction,
+  type CvthequeDiagnostic,
+  type CvthequeNiveau,
+  type CvthequeOu,
   type CvthequeResult,
 } from '../utils/cvthequeVisibility';
 
@@ -50,97 +55,225 @@ function CopyField({ label, value, copyLabel }: { label: string; value: string; 
   );
 }
 
+function normalizeKey(value: string): string {
+  return value.trim().toLocaleLowerCase('fr-FR');
+}
+
+function uniqueTexts(values: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const value of values) {
+    const text = value.trim();
+    const key = normalizeKey(text);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out;
+}
+
+function mergePresents(diagnostic: CvthequeDiagnostic[]): { mot: string; ou: CvthequeOu[] }[] {
+  const map = new Map<string, { mot: string; ou: CvthequeOu[] }>();
+  for (const item of diagnostic) {
+    for (const present of item.mots_presents) {
+      const mot = present.mot.trim();
+      const key = normalizeKey(mot);
+      if (!key) continue;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, { mot, ou: [present.ou] });
+        continue;
+      }
+      if (!existing.ou.includes(present.ou)) existing.ou.push(present.ou);
+    }
+  }
+  return [...map.values()];
+}
+
+function absentUnique(
+  diagnostic: CvthequeDiagnostic[],
+  field: 'mots_absents_possedes' | 'mots_absents_non_possedes',
+  exclude: Set<string>,
+): string[] {
+  return uniqueTexts(diagnostic.flatMap((item) => item[field])).filter((mot) => !exclude.has(normalizeKey(mot)));
+}
+
+function scoreSentence(score: number): string {
+  if (score >= 70) return 'Votre CV reprend déjà l’essentiel de ce qu’un recruteur cherche pour cette offre.';
+  if (score >= 40) return 'Une partie des mots est déjà là. Écrire ceux que vous possédez vraiment rend le CV plus visible.';
+  return 'Pour cette offre, votre CV apparaît encore peu dans les recherches.';
+}
+
+function scoreBarClass(score: number): string {
+  if (score >= 70) return 'bg-emerald-500';
+  if (score >= 40) return 'bg-primary-500';
+  return 'bg-amber-500';
+}
+
+function actionTitle(action: CvthequeAction): string {
+  const stripped = action.titre.replace(/^\d+\s*[.)\-–]\s*/, '').trim();
+  return stripped || action.titre;
+}
+
+function KeywordChips({ items, tone }: { items: string[]; tone: 'write' | 'learn' }) {
+  const className = tone === 'write'
+    ? 'bg-primary-50 text-primary-900 ring-1 ring-primary-100'
+    : 'bg-gray-100 text-gray-700';
+  return (
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {items.map((item) => (
+        <li key={item} className={`rounded-full px-3 py-1 text-sm ${className}`}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function CvthequeResultView({ result }: { result: CvthequeResult }) {
+  const shown = withoutJobBoardNames(result);
+  const [niveau, setNiveau] = useState<CvthequeNiveau>('large');
+  const [learnOpen, setLearnOpen] = useState(false);
+  const [searchesOpen, setSearchesOpen] = useState(false);
+  const presents = mergePresents(shown.diagnostic);
+  const presentKeys = new Set(presents.map((item) => normalizeKey(item.mot)));
+  const toWrite = absentUnique(shown.diagnostic, 'mots_absents_possedes', presentKeys);
+  const excluded = new Set([...presentKeys, ...toWrite.map((mot) => normalizeKey(mot))]);
+  const toLearn = absentUnique(shown.diagnostic, 'mots_absents_non_possedes', excluded);
+  const active = shown.recherches.find((item) => item.niveau === niveau) ?? shown.recherches[0];
+
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-700">
-        Score de visibilité estimé : <span className="font-semibold text-gray-900">{result.score_visibilite}/100</span>
-      </p>
-      <div className="space-y-4">
-        {result.recherches.map((recherche) => {
-          const diagnostic = result.diagnostic.find((item) => item.niveau === recherche.niveau);
-          const label = NIVEAU_LABEL[recherche.niveau];
-          return (
-            <section key={recherche.niveau} className="rounded-xl border border-gray-200 p-4">
-              <h3 className="text-base font-semibold text-gray-900">Recherche {label}</h3>
-              <p className="mt-1 text-sm text-gray-700">{recherche.profil}</p>
-              <div className="mt-3 space-y-3">
-                <CopyField
-                  label="Poste actuel ou recherché"
-                  value={recherche.poste}
-                  copyLabel={`Copier le champ Poste actuel ou recherché pour la recherche ${label}`}
-                />
-                <CopyField
-                  label="Recherche sur tout le CV"
-                  value={recherche.tout_le_cv}
-                  copyLabel={`Copier le champ Recherche sur tout le CV pour la recherche ${label}`}
-                />
-              </div>
-              <div className="mt-3">
-                <p className="text-xs font-medium text-gray-600">Filtres conseillés</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
-                  {recherche.filtres.map((filtre) => (
-                    <li key={filtre}>{filtre}</li>
-                  ))}
-                </ul>
-              </div>
-              {diagnostic ? (
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg bg-emerald-50 p-3">
-                    <p className="text-xs font-semibold text-emerald-900">Mots-clés présents</p>
-                    <KeywordList
-                      empty="Aucun mot-clé de cette recherche n’est encore dans le CV."
-                      items={diagnostic.mots_presents.map((item) => `${item.mot} (${OU_LABEL[item.ou]})`)}
-                    />
-                  </div>
-                  <div className="rounded-lg bg-amber-50 p-3">
-                    <p className="text-xs font-semibold text-amber-950">Vous les avez, écrivez-les</p>
-                    <KeywordList
-                      empty="Rien à ajouter de ce que vous possédez déjà."
-                      items={diagnostic.mots_absents_possedes}
-                    />
-                  </div>
-                  <div className="rounded-lg bg-gray-50 p-3">
-                    <p className="text-xs font-semibold text-gray-800">Axe de progression</p>
-                    <KeywordList
-                      empty="Pas de compétence manquante signalée pour cette recherche."
-                      items={diagnostic.mots_absents_non_possedes}
-                    />
-                  </div>
-                </div>
-              ) : null}
-            </section>
-          );
-        })}
+      <div className="rounded-xl bg-gray-50 p-4">
+        <div className="flex items-end justify-between gap-3">
+          <p className="text-sm font-medium text-gray-700">Visibilité estimée</p>
+          <p className="text-2xl font-semibold tabular-nums text-gray-900">{shown.score_visibilite}/100</p>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200" aria-hidden>
+          <div
+            className={`h-full rounded-full ${scoreBarClass(shown.score_visibilite)}`}
+            style={{ width: `${shown.score_visibilite}%` }}
+          />
+        </div>
+        <p className="mt-2 text-sm text-gray-700">{scoreSentence(shown.score_visibilite)}</p>
       </div>
-      <p className="text-sm text-gray-600">
-        Les mots de l’axe de progression décrivent ce qu’il vous reste à apprendre. À ne pas inventer sur le CV.
-      </p>
+
       <section>
-        <h3 className="text-base font-semibold text-gray-900">Plan d’action</h3>
-        <ol className="mt-3 space-y-3">
-          {result.actions.map((action) => (
-            <li key={`${action.rang}-${action.titre}`} className="rounded-lg border border-gray-200 p-3">
+        <h3 className="text-base font-semibold text-gray-900">À écrire dans votre CV</h3>
+        {toWrite.length > 0 ? (
+          <>
+            <p className="mt-1 text-sm text-gray-600">
+              Vous les avez déjà. Ajoutez-les dans le titre, les compétences ou l’expérience concernée.
+            </p>
+            <KeywordChips items={toWrite} tone="write" />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-gray-600">Ce que vous savez déjà figure dans le CV.</p>
+        )}
+      </section>
+
+      {presents.length > 0 ? (
+        <section>
+          <h3 className="text-base font-semibold text-gray-900">Déjà dans le CV</h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {presents.map((item) => (
+              <li key={item.mot} className="rounded-full bg-emerald-50 px-3 py-1 text-sm text-emerald-950">
+                <span>{item.mot}</span>
+                <span className="text-emerald-800"> · {item.ou.map((ou) => OU_LABEL[ou]).join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <h3 className="text-base font-semibold text-gray-900">Par où commencer</h3>
+        <ol className="mt-2 divide-y divide-gray-100">
+          {shown.actions.map((action) => (
+            <li key={`${action.rang}-${action.titre}`} className="py-3 first:pt-1">
               <p className="text-sm font-semibold text-gray-900">
-                {action.rang}. {action.titre}
+                {action.rang}. {actionTitle(action)}
               </p>
               <p className="mt-1 text-sm text-gray-700">{action.detail}</p>
             </li>
           ))}
         </ol>
       </section>
-    </div>
-  );
-}
 
-function KeywordList({ items, empty }: { items: string[]; empty: string }) {
-  if (items.length === 0) return <p className="mt-1 text-sm text-gray-600">{empty}</p>;
-  return (
-    <ul className="mt-1 list-disc space-y-1 pl-4 text-sm text-gray-800">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
+      {toLearn.length > 0 ? (
+        <div>
+          <p className="text-sm text-gray-600">
+            Les autres mots décrivent ce qu’il vous reste à apprendre. À ne pas inventer sur le CV.
+          </p>
+          <button
+            type="button"
+            aria-expanded={learnOpen}
+            onClick={() => setLearnOpen((open) => !open)}
+            className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-primary-700 hover:text-primary-800"
+          >
+            {learnOpen ? 'Masquer ces mots' : `Voir ces mots (${toLearn.length})`}
+          </button>
+          {learnOpen ? <KeywordChips items={toLearn} tone="learn" /> : null}
+        </div>
+      ) : null}
+
+      <div className="rounded-xl border border-gray-200">
+        <button
+          type="button"
+          aria-expanded={searchesOpen}
+          onClick={() => setSearchesOpen((open) => !open)}
+          className="flex min-h-[44px] w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold text-gray-900 hover:bg-gray-50"
+        >
+          Ce qu’un recruteur taperait
+          <span aria-hidden className="font-normal text-gray-400">{searchesOpen ? '–' : '+'}</span>
+        </button>
+        {searchesOpen && active ? (
+          <div className="space-y-4 border-t border-gray-200 px-4 py-4">
+            <p className="text-sm text-gray-600">Choisissez un niveau, puis copiez les deux champs dans la CVthèque.</p>
+            <div className="flex rounded-lg bg-gray-100 p-1" role="tablist" aria-label="Niveau de recherche">
+              {shown.recherches.map((recherche) => {
+                const selected = active.niveau === recherche.niveau;
+                return (
+                  <button
+                    key={recherche.niveau}
+                    type="button"
+                    role="tab"
+                    id={`recherche-tab-${recherche.niveau}`}
+                    aria-selected={selected}
+                    aria-controls={`recherche-${recherche.niveau}`}
+                    onClick={() => setNiveau(recherche.niveau)}
+                    className={`min-h-[44px] flex-1 rounded-md px-2 text-sm font-medium ${selected ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                  >
+                    {NIVEAU_LABEL[recherche.niveau]}
+                  </button>
+                );
+              })}
+            </div>
+            <div role="tabpanel" id={`recherche-${active.niveau}`} aria-labelledby={`recherche-tab-${active.niveau}`} className="space-y-4">
+              <p className="text-sm text-gray-700">{active.profil}</p>
+              <CopyField
+                label="Poste actuel ou recherché"
+                value={active.poste}
+                copyLabel={`Copier le champ Poste actuel ou recherché pour la recherche ${NIVEAU_LABEL[active.niveau]}`}
+              />
+              <CopyField
+                label="Recherche sur tout le CV"
+                value={active.tout_le_cv}
+                copyLabel={`Copier le champ Recherche sur tout le CV pour la recherche ${NIVEAU_LABEL[active.niveau]}`}
+              />
+              {active.filtres.length > 0 ? (
+                <div>
+                  <p className="text-xs font-medium text-gray-600">Filtres conseillés</p>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {active.filtres.map((filtre) => (
+                      <li key={filtre} className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-800">{filtre}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -275,7 +408,7 @@ export function CvthequeVisibility({ offerText, jobUrl }: CvthequeVisibilityProp
       <div className="border-b border-gray-200 bg-primary-50 px-4 py-3 sm:px-6 sm:py-4">
         <h2 className="text-xl font-semibold text-gray-900">Comment les recruteurs vont vous trouver</h2>
         <p className="mt-1 text-sm text-gray-700">
-          On simule les recherches qu’un recruteur pourrait lancer dans la CVthèque Hellowork pour cette offre, puis on regarde si votre CV y apparaît.
+          On compare votre CV aux recherches d’un recruteur pour cette offre, puis on indique les mots à écrire en premier.
         </p>
         <p className="mt-2 text-sm font-medium text-gray-900">{CVTHEQUE_DISCLAIMER}</p>
       </div>

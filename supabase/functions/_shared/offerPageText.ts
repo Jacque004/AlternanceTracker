@@ -98,6 +98,19 @@ export function isUsableOfferText(text: string): boolean {
   return offerSignal(tidy) > 0 || tidy.length >= 250;
 }
 
+/**
+ * Corps d’annonce exploitable : missions, profil, compétences.
+ * Un titre, une accroche ou un menu de site ne suffisent pas.
+ */
+export function isSubstantialOfferText(text: string): boolean {
+  const tidy = tidyOfferText(text);
+  if (!isUsableOfferText(tidy)) return false;
+  const signals = offerSignal(tidy);
+  if (signals < 3 || tidy.length < 180) return false;
+  if (tidy.length > 2800 && signals < 5) return false;
+  return true;
+}
+
 /** Choisit le texte le plus proche du corps de l’offre. */
 export function chooseOfferText(candidates: OfferTextCandidate[]): string {
   const prepared = candidates

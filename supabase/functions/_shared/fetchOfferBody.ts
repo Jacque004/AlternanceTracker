@@ -2,8 +2,8 @@ import { validatePublicJobUrl } from './publicUrl.ts';
 import {
   formatFranceTravailOffer,
   franceTravailOfferId,
+  isSubstantialOfferText,
   isUsableOfferText,
-  looksLikeNavigationDump,
   offerTextFromSources,
 } from './offerPageText.ts';
 
@@ -107,11 +107,11 @@ export async function resolveOfferText(
   }
 
   let text = html ? offerTextFromSources(html, loaded?.jinaPlain) : '';
-  const needsReader = !loaded?.jinaPlain && (text.length < 1200 || looksLikeNavigationDump(text));
+  const needsReader = !loaded?.jinaPlain && !isSubstantialOfferText(text);
   if (needsReader) {
     try {
       const withReader = offerTextFromSources(html, await fetchJina(url));
-      if (withReader.length > text.length) text = withReader;
+      if (isSubstantialOfferText(withReader) || withReader.length > text.length) text = withReader;
     } catch {
       /* le HTML déjà lu reste le repli */
     }

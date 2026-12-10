@@ -4,6 +4,7 @@ import {
   cleanJinaReaderText,
   formatFranceTravailOffer,
   franceTravailOfferId,
+  isSubstantialOfferText,
   mergeOfferTexts,
   offerTextFromSources,
 } from './offerPageText';
@@ -76,6 +77,18 @@ Profil recherché : alternance sur 24 mois, compétence en analyse.`;
     const full = `${snippet} Compétences : React, TypeScript, tests. Profil recherché : rigueur et travail en équipe sur le contrat d’alternance.`;
     expect(mergeOfferTexts(snippet, full)).toBe(full);
     expect(mergeOfferTexts(full, 'Se connecter. Accepter tout les cookies. Newsletter.')).toBe(full);
+  });
+
+  it('distingue une annonce complète d’un extrait ou d’un menu de site', () => {
+    expect(isSubstantialOfferText('Alternance développeur à Paris, rejoignez notre équipe dynamique.')).toBe(false);
+    const shell = `${'Bienvenue sur le site. Découvrez nos services et nos actualités du moment. '.repeat(40)} Poste. Candidat.`;
+    expect(isSubstantialOfferText(shell)).toBe(false);
+    const offer = `Poste : Employé de rayon en alternance chez BOLLEDIS, Le Mans.
+Missions : mise en rayon, accueil des clients et gestion des stocks.
+Profil recherché : bac, sens du contact.
+Compétences : relation client et organisation.
+Contrat d’apprentissage de 12 mois.`;
+    expect(isSubstantialOfferText(offer)).toBe(true);
   });
 
   it('préfère le corps complet renvoyé par la récupération du lien', () => {

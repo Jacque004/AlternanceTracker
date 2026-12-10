@@ -12,7 +12,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const SYSTEM_PROMPT = `Tu es un expert en sourcing de candidats et en optimisation de CV pour l'alternance. Un étudiant cherche une alternance. Ton rôle : simuler les recherches qu'un recruteur ferait dans la CVthèque Hellowork pour trouver ce type de profil, puis aider l'étudiant à faire apparaître son CV dans ces recherches.
+const SYSTEM_PROMPT = `Tu es un expert en sourcing de candidats et en optimisation de CV pour l'alternance. Un étudiant cherche une alternance. Ton rôle : simuler les recherches qu'un recruteur ferait dans une CVthèque pour trouver ce type de profil, puis aider l'étudiant à faire apparaître son CV dans ces recherches.
 
 ${LLM_TASK_GUARD}
 
@@ -49,6 +49,7 @@ RÈGLES
 - Pense aux mots que les recruteurs tapent et que les candidats écrivent, pas au jargon interne des entreprises.
 - Regroupe toujours les synonymes avec OU entre parenthèses, puis relie les groupes avec ET.
 - N'invente jamais une compétence ou une expérience que l'étudiant n'a pas. Ne conseille jamais le bourrage de mots-clés.
+- N'écris jamais Hellowork, ni le nom d'un site d'emploi, d'une CVthèque commerciale ou d'une marque. Dis seulement « la CVthèque ».
 - N'inclus aucune donnée personnelle (nom, e-mail, téléphone, adresse) dans le JSON.
 - Ton clair et encourageant, adapté à un étudiant.
 - score_visibilite : entier de 0 à 100, part des mots-clés des 3 recherches déjà présents dans le CV.`;

@@ -55,9 +55,55 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value as Record<string, unknown>;
 }
 
+const JOB_BOARD_PHRASE =
+  /\b(?:la\s+)?(?:plateforme|site(?:\s+web)?|cvth[eè]que)\s+hello\s*work\b/gi;
+const JOB_BOARD_ON = /\bsur\s+hello\s*work\b/gi;
+const JOB_BOARD_NAME = /\bhello\s*work\b/gi;
+
+/** Retire le nom d’une CVthèque commerciale. On parle seulement de « la CVthèque ». */
+export function omitJobBoardNames(value: string): string {
+  return value
+    .replace(JOB_BOARD_PHRASE, 'la CVthèque')
+    .replace(JOB_BOARD_ON, 'dans la CVthèque')
+    .replace(JOB_BOARD_NAME, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\(\s*\)/g, '')
+    .trim();
+}
+
+/** Nettoie les textes déjà affichés sans recalculer le score. */
+export function withoutJobBoardNames(result: CvthequeResult): CvthequeResult {
+  const clean = (value: string) => omitJobBoardNames(value);
+  return {
+    ...result,
+    recherches: result.recherches.map((item) => ({
+      ...item,
+      poste: clean(item.poste),
+      tout_le_cv: clean(item.tout_le_cv),
+      filtres: item.filtres.map(clean).filter(Boolean),
+      profil: clean(item.profil),
+    })),
+    diagnostic: result.diagnostic.map((item) => ({
+      ...item,
+      mots_presents: item.mots_presents
+        .map((mot) => ({ ...mot, mot: clean(mot.mot) }))
+        .filter((mot) => mot.mot),
+      mots_absents_possedes: item.mots_absents_possedes.map(clean).filter(Boolean),
+      mots_absents_non_possedes: item.mots_absents_non_possedes.map(clean).filter(Boolean),
+    })),
+    actions: result.actions.map((item) => ({
+      ...item,
+      titre: clean(item.titre),
+      detail: clean(item.detail),
+    })),
+  };
+}
+
 function clip(value: unknown, max: number): string {
   if (typeof value !== 'string') return '';
-  return value.replace(/\s+/g, ' ').trim().slice(0, max);
+  const text = omitJobBoardNames(value.replace(/\s+/g, ' '));
+  return text.slice(0, max);
 }
 
 function stringList(value: unknown, maxItems: number, maxLen: number): string[] {

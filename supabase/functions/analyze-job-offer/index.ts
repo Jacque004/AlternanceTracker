@@ -2,7 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { requireSupabaseUser } from '../_shared/requireUser.ts';
 import { validatePublicJobUrl } from '../_shared/publicUrl.ts';
 import { resolveOfferText } from '../_shared/fetchOfferBody.ts';
-import { mergeOfferTexts } from '../_shared/offerPageText.ts';
+import { isSubstantialOfferText, mergeOfferTexts } from '../_shared/offerPageText.ts';
 import { LLM_TASK_GUARD, PROMPT_LIMITS, sanitizePromptInput, wrapUserData } from '../_shared/promptSanitize.ts';
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
@@ -242,7 +242,7 @@ serve(async (req) => {
     const { jobOfferUrl, offerText } = body || {};
     let textToAnalyze = (typeof offerText === 'string' && offerText.trim()) ? offerText.trim() : '';
 
-    if (typeof jobOfferUrl === 'string' && jobOfferUrl.trim()) {
+    if (typeof jobOfferUrl === 'string' && jobOfferUrl.trim() && !isSubstantialOfferText(textToAnalyze)) {
       const checked = validatePublicJobUrl(jobOfferUrl.trim());
       if (!checked.ok) {
         return new Response(
@@ -270,6 +270,15 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           error: 'Indiquez le lien de l\'offre ou collez au moins 80 caractères du texte de l\'offre.',
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!isSubstantialOfferText(textToAnalyze)) {
+      return new Response(
+        JSON.stringify({
+          error: 'Le texte récupéré ne suffit pas pour une analyse fiable. Collez l’annonce complète : missions, profil et compétences. Un titre ou une accroche seule donne des conseils trop vagues.',
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );

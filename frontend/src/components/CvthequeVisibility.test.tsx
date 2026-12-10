@@ -30,10 +30,10 @@ const threeSearches = {
   ],
   diagnostic: [
     { niveau: 'large', mots_presents: [{ mot: 'Excel', ou: 'competences' }], mots_absents_possedes: ['Canva'], mots_absents_non_possedes: ['SAP'] },
-    { niveau: 'specifique', mots_presents: [], mots_absents_possedes: [], mots_absents_non_possedes: [] },
+    { niveau: 'specifique', mots_presents: [{ mot: 'excel', ou: 'experiences' }], mots_absents_possedes: ['Canva'], mots_absents_non_possedes: ['SAP'] },
     { niveau: 'stricte', mots_presents: [], mots_absents_possedes: [], mots_absents_non_possedes: [] },
   ],
-  actions: [1, 2, 3, 4, 5].map((rang) => ({ rang, titre: `Titre ${rang}`, detail: `Détail ${rang}` })),
+  actions: [1, 2, 3, 4, 5].map((rang) => ({ rang, titre: rang === 1 ? '1. Titre 1' : `Titre ${rang}`, detail: `Détail ${rang}` })),
   score_visibilite: 42,
 };
 
@@ -56,7 +56,7 @@ describe('CvthequeVisibility', () => {
     expect(simulateCvtheque).not.toHaveBeenCalled();
   });
 
-  it('affiche les 3 recherches, copie un champ et refuse un score sans candidature', async () => {
+  it('résume le diagnostic, copie une recherche et refuse un score sans candidature', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     simulateCvtheque.mockResolvedValueOnce(threeSearches);
@@ -67,17 +67,26 @@ describe('CvthequeVisibility', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Lancer la simulation' }));
 
-    expect(await screen.findByText('POSTE LARGE')).toBeInTheDocument();
-    expect(screen.getByText('POSTE SPECIFIQUE')).toBeInTheDocument();
-    expect(screen.getByText('POSTE STRICT')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Copier le champ/ })).toHaveLength(6);
+    expect(await screen.findByText('42/100')).toBeInTheDocument();
+    expect(screen.getByText('1. Titre 1')).toBeInTheDocument();
+    expect(screen.getAllByText('Excel')).toHaveLength(1);
+    expect(screen.getByText(/Compétences, Expériences/)).toBeInTheDocument();
+    expect(screen.getAllByText('Canva')).toHaveLength(1);
+    expect(screen.queryByText('SAP')).not.toBeInTheDocument();
+    expect(screen.getByText(/À ne pas inventer/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Voir ces mots/ }));
+    expect(screen.getAllByText('SAP')).toHaveLength(1);
+
+    expect(screen.queryByText('POSTE LARGE')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /recruteur taperait/ }));
+    expect(screen.getByText('POSTE LARGE')).toBeInTheDocument();
+    expect(screen.queryByText('POSTE SPECIFIQUE')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Copier le champ/ })).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Copier le champ Poste actuel ou recherché pour la recherche Large' }));
     expect(writeText).toHaveBeenCalledWith('POSTE LARGE');
-    expect(screen.getByText('Excel (Compétences)')).toBeInTheDocument();
-    expect(screen.getByText('Canva')).toBeInTheDocument();
-    expect(screen.getByText(/À ne pas inventer/)).toBeInTheDocument();
-    expect(screen.getByText('1. Titre 1')).toBeInTheDocument();
-    expect(screen.getByText('42/100')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Spécifique' }));
+    expect(screen.getByText('POSTE SPECIFIQUE')).toBeInTheDocument();
+    expect(screen.queryByText('POSTE LARGE')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le score' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/entreprise et le poste/);

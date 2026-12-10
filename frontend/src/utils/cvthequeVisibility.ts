@@ -3,6 +3,8 @@ import type { CVContent } from '../types';
 export {
   extractJsonObject,
   normalizeCvthequeResult,
+  omitJobBoardNames,
+  withoutJobBoardNames,
   parseCvthequeModelText,
   scoreFromDiagnostic,
 } from '../../../supabase/functions/_shared/cvthequeResult.ts';

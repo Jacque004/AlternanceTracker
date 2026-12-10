@@ -5,6 +5,7 @@ import toast from '../components/toast';
 import { userFacingErrorMessage } from '../utils/errorMessage';
 import { normalizeJobOfferUrl } from '../utils/jobOfferUrl';
 import { offerTextFromMetadata } from '../utils/jobOfferImport';
+import { isSubstantialOfferText } from '../utils/offerPageText';
 import { CvthequeVisibility } from '../components/CvthequeVisibility';
 
 /** Affiche un texte type markdown de façon lisible (titres ##, listes -, gras **) */
@@ -110,8 +111,9 @@ const AnalyserOffre = () => {
     }
   }, [advice]);
 
-  const canSubmit =
-    (jobOfferUrl.trim().length > 10) || (offerText.trim().length >= 80);
+  const hasUrl = jobOfferUrl.trim().length > 10;
+  const textIsReady = isSubstantialOfferText(offerText);
+  const canSubmit = hasUrl || textIsReady;
   const atLeastOneOption = options.resume || options.cv || options.lettre || options.entretien;
 
   const toggleOption = (id: keyof typeof options) => {
@@ -134,24 +136,22 @@ const AnalyserOffre = () => {
     try {
       const meta = await aiService.fetchJobMetadataFromUrl(url);
       const extracted = offerTextFromMetadata(meta);
-      if (!extracted || extracted.length < 80) {
+      if (extracted) {
+        setOfferText((prev) => {
+          if (!prev.trim() || extracted.length > prev.trim().length + 40) return extracted;
+          const marker = extracted.slice(0, Math.min(60, extracted.length));
+          if (prev.includes(marker)) return prev;
+          return `${extracted}\n\n---\n${prev.trim()}`;
+        });
+      }
+      if (!extracted || !isSubstantialOfferText(extracted)) {
         toast(
-          'La page a été lue, mais le texte extrait est insuffisant. Collez le contenu de l’offre manuellement ci-dessous.',
-          { duration: 5500 }
+          'Le lien n’a pas donné le corps de l’offre. Collez l’annonce complète (missions, profil, compétences) : sinon les conseils restent vagues.',
+          { duration: 7000 }
         );
         return;
       }
-      setOfferText((prev) => {
-        if (!prev.trim() || extracted.length > prev.trim().length + 40) return extracted;
-        const marker = extracted.slice(0, Math.min(60, extracted.length));
-        if (prev.includes(marker)) return prev;
-        return `${extracted}\n\n---\n${prev.trim()}`;
-      });
-      toast.success(
-        extracted.length > 400
-          ? 'Offre complète récupérée depuis le lien. Vérifiez-la puis lancez l’analyse.'
-          : 'Texte de l’offre chargé depuis l’URL. Vérifiez-le puis lancez l’analyse.'
-      );
+      toast.success('Offre complète récupérée depuis le lien. Vérifiez-la puis lancez l’analyse.');
     } catch (e: unknown) {
       toast.error(userFacingErrorMessage(e, 'Impossible de charger le texte depuis cette URL.'));
     } finally {
@@ -161,7 +161,11 @@ const AnalyserOffre = () => {
 
   const handleAnalyze = async () => {
     if (!canSubmit) {
-      toast.error('Indiquez le lien de l\'offre ou collez au moins 80 caractères du texte.');
+      toast.error(
+        offerText.trim().length >= 80
+          ? 'Ce texte ressemble à un extrait. Collez l’annonce complète (missions, profil, compétences), ou indiquez le lien.'
+          : 'Indiquez le lien de l’offre ou collez l’annonce complète.'
+      );
       return;
     }
     if (!atLeastOneOption) {
@@ -172,7 +176,7 @@ const AnalyserOffre = () => {
     setAdvice(null);
     try {
       const result = await aiService.analyzeJobOffer({
-        jobOfferUrl: jobOfferUrl.trim() || undefined,
+        jobOfferUrl: textIsReady ? undefined : jobOfferUrl.trim() || undefined,
         offerText: offerText.trim() || undefined,
         focusResume: options.resume,
         focusCV: options.cv,
@@ -238,7 +242,7 @@ const AnalyserOffre = () => {
               </button>
             </div>
             <p className="mt-1 text-xs text-gray-500">
-              L’analyse s’appuie sur le texte complet trouvé via ce lien. Si le site bloque la lecture automatique, collez l’offre ci-dessous.
+              Le lien sert à récupérer les missions, le profil et les compétences. Si le site bloque la lecture, collez l’annonce complète ci-dessous.
             </p>
           </div>
           <div>
@@ -255,7 +259,7 @@ const AnalyserOffre = () => {
               disabled={loading || fetchingUrl}
             />
             <p className="mt-1 text-xs text-gray-500">
-              Minimum 80 caractères (recommandé). Plus le texte est complet, plus les conseils seront pertinents.
+              Collez les missions, le profil et les compétences. Un titre ou une accroche seule donne des conseils trop vagues.
             </p>
           </div>
         </div>

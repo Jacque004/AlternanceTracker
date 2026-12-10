@@ -7,6 +7,7 @@ export {
   formatFranceTravailOffer,
   franceTravailOfferId,
   htmlToText,
+  isSubstantialOfferText,
   isUsableOfferText,
   looksLikeNavigationDump,
   mergeOfferTexts,

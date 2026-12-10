@@ -82,6 +82,52 @@ ${JSON.stringify({
     expect(result.diagnostic[1].mots_absents_possedes).toEqual(['Excel']);
   });
 
+  it('retire Hellowork des textes affichés', () => {
+    const result = normalizeCvthequeResult({
+      recherches: [
+        {
+          ...recherche('large'),
+          profil: 'Profil visible sur la plateforme Hellowork.',
+        },
+        recherche('specifique'),
+        recherche('stricte'),
+      ],
+      diagnostic: [
+        {
+          niveau: 'large',
+          mots_presents: [{ mot: 'alternance', ou: 'titre' }],
+          mots_absents_possedes: [],
+          mots_absents_non_possedes: [],
+        },
+        {
+          niveau: 'specifique',
+          mots_presents: [],
+          mots_absents_possedes: [],
+          mots_absents_non_possedes: [],
+        },
+        {
+          niveau: 'stricte',
+          mots_presents: [],
+          mots_absents_possedes: [],
+          mots_absents_non_possedes: [],
+        },
+      ],
+      actions: [
+        {
+          rang: 1,
+          titre: 'Configurer la CVthèque Hellowork',
+          detail: 'Mettez à jour le CV sur HelloWork chaque semaine.',
+        },
+        ...[2, 3, 4, 5].map(action),
+      ],
+      score_visibilite: 10,
+    });
+    expect(result.recherches[0].profil).toBe('Profil visible sur la CVthèque.');
+    expect(result.actions[0].titre).toBe('Configurer la CVthèque');
+    expect(result.actions[0].detail).toBe('Mettez à jour le CV dans la CVthèque chaque semaine.');
+    expect(JSON.stringify(result)).not.toMatch(/hello/i);
+  });
+
   it('rejette une réponse sans les 3 recherches', () => {
     expect(() => normalizeCvthequeResult({
       recherches: [recherche('large')],

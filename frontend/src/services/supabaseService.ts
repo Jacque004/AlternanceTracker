@@ -620,7 +620,7 @@ export const aiService = {
     return { advice, offerText };
   },
 
-  /** Simule les recherches CVthèque Hellowork pour une offre et un CV. */
+  /** Simule les recherches CVthèque pour une offre et un CV. */
   simulateCvtheque: async (params: { offerText: string; cvText: string }): Promise<CvthequeResult> => {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '') || '';
     const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
