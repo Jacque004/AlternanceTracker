@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import toast from '../components/toast';
 import { userFacingErrorMessage } from '../utils/errorMessage';
 import { rgpdService } from '../services/supabaseService';
-import { clearRhythmLocalData } from '../utils/rhythmCalendar';
+import { clearAccountBrowserData } from '../utils/accountLocalData';
 import { formatDateForInput, formatDisplayDate, formatLocalDateIso } from '../utils/dateDisplay';
 
 const AVATAR_BUCKET = 'avatars';
@@ -624,7 +624,7 @@ const Profile = () => {
 
         <ProfileSection
           title="Données personnelles (RGPD)"
-          description="Le fichier JSON reprend le profil, les candidatures, l’historique, les CV, les lettres, les analyses, les préparations d’entretien, les notifications, le journal des e-mails de relance, les alertes d’offres, les clics sur les offres, le compte de connexion, et le calendrier de rythme enregistré dans ce navigateur."
+          description="Le fichier JSON reprend le profil, la photo enregistrée sur le service, les candidatures, l’historique, les CV, les lettres, les analyses, les simulations CVthèque, les préparations d’entretien, les notifications, le journal des e-mails de relance, les alertes d’offres et leurs envois, les clics sur les offres, le compte de connexion, et le calendrier de rythme enregistré dans ce navigateur."
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
             <button
@@ -718,8 +718,8 @@ const Profile = () => {
               <div className="px-6 py-5">
                 <p className="text-sm leading-relaxed text-gray-600">
                   Cette action est <strong className="text-gray-900">irréversible</strong>. Le compte, les
-                  candidatures, CV, lettres, analyses et la photo sont supprimés. Le calendrier de rythme
-                  enregistré dans ce navigateur est effacé aussi.
+                  candidatures, CV, lettres, analyses, simulations et la photo sont supprimés. Les données
+                  de ce site enregistrées dans ce navigateur sont effacées aussi.
                 </p>
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <button
@@ -736,7 +736,7 @@ const Profile = () => {
                       setDeleting(true);
                       try {
                         await rgpdService.deleteMyAccount();
-                        clearRhythmLocalData();
+                        clearAccountBrowserData();
                         await signOut();
                         toast.success('Compte supprimé');
                         navigate('/');

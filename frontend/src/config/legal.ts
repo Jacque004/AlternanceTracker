@@ -27,8 +27,8 @@ export const legalConfig = {
   /** Nom du service affiché */
   serviceName: 'AlternanceTracker',
   /** Date de dernière mise à jour des pages légales */
-  lastLegalUpdate: '2026-12-09',
-  policyVersion: '2026-12-09',
+  lastLegalUpdate: '2026-12-11',
+  policyVersion: '2026-12-11',
   termsVersion: '2026-10-20',
   minimumAge: 15,
   /** Mois sans ouverture de session avant suppression, après e-mail d’avertissement */

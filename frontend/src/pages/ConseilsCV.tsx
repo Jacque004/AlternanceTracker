@@ -545,6 +545,11 @@ const ConseilsCV = () => {
         <p className="mt-1 text-sm text-gray-600 sm:text-base">
           Éditez votre CV par sections, importez un PDF, puis lancez les analyses pour recevoir des conseils personnalisés pour votre recherche d&apos;alternance.
         </p>
+        <p className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm leading-relaxed text-gray-600">
+          N’indiquez une information de santé, d’origine, d’opinions ou d’appartenance syndicale que si elle
+          est utile à votre candidature. Ce texte est enregistré avec le CV et peut être transmis au
+          prestataire d’IA lorsque vous lancez une analyse, une lettre, une simulation ou une préparation.
+        </p>
       </div>
 
       {/* Onglets */}

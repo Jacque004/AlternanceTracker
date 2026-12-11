@@ -134,6 +134,7 @@ async function callOpenAI(prompt: string): Promise<string> {
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
+      store: false,
       response_format: { type: 'json_object' },
       messages: [
         {

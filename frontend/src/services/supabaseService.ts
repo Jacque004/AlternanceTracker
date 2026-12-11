@@ -19,6 +19,39 @@ import { isSupabaseSchemaError } from '../utils/supabaseSchema';
 import { normalizeApplicationStatus } from '../utils/applicationStatus';
 import { weekStartIso } from '../utils/weeklyEffort';
 import { loadRhythmConfig, loadShareIdentity } from '../utils/rhythmCalendar';
+
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/** Photo du profil pour le droit à la portabilité. Une URL Google n’est pas retéléchargée. */
+async function exportAvatar(avatarUrl: unknown): Promise<Record<string, unknown> | null> {
+  if (typeof avatarUrl !== 'string' || avatarUrl.trim() === '') return null;
+  const value = avatarUrl.trim();
+  if (/^https?:\/\//i.test(value)) {
+    return {
+      source: 'url',
+      url: value,
+      note: 'Photo hébergée par le fournisseur de connexion. Le fichier n’est pas recopié dans cet export.',
+    };
+  }
+  const { data, error } = await supabase.storage.from('avatars').download(value);
+  if (error || !data) {
+    return { source: 'storage', path: value, error: error?.message ?? 'Fichier introuvable' };
+  }
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  return {
+    source: 'storage',
+    path: value,
+    contentType: data.type || 'application/octet-stream',
+    base64: bytesToBase64(bytes),
+  };
+}
 import { normalizeCvthequeResult, type CvthequeResult } from '../utils/cvthequeVisibility';
 
 /** JWT session pour appeler les Edge Functions protégées (pas la clé anon en Bearer). */
@@ -1028,6 +1061,8 @@ export const rgpdService = {
       clicksRes,
       alertsRes,
       dispatchesRes,
+      cvthequeRes,
+      deliveriesRes,
     ] = await Promise.all([
       supabase.from('users').select('*').eq('id', authUser.id).single(),
       supabase.from('applications').select('*').eq('user_id', authUser.id).order('created_at', { ascending: false }),
@@ -1063,6 +1098,15 @@ export const rgpdService = {
         .select('id, occurred_at, email_type, status')
         .eq('user_id', authUser.id)
         .order('occurred_at', { ascending: false }),
+      supabase
+        .from('cvtheque_simulations')
+        .select('id, application_id, job_url, offer_text, result_json, score_visibilite, created_at, updated_at')
+        .eq('user_id', authUser.id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('job_alert_deliveries')
+        .select('id, alert_id, job_offer_id, emailed_at')
+        .order('emailed_at', { ascending: false }),
     ]);
 
     if (profileRes.error) throw profileRes.error;
@@ -1076,6 +1120,14 @@ export const rgpdService = {
     if (clicksRes.error) throw clicksRes.error;
     if (alertsRes.error && !isSupabaseSchemaError(alertsRes.error)) throw alertsRes.error;
     if (dispatchesRes.error && !isSupabaseSchemaError(dispatchesRes.error)) throw dispatchesRes.error;
+    if (cvthequeRes.error && !isSupabaseSchemaError(cvthequeRes.error)) throw cvthequeRes.error;
+    if (deliveriesRes.error && !isSupabaseSchemaError(deliveriesRes.error)) throw deliveriesRes.error;
+
+    const avatar = await exportAvatar(
+      profileRes.data && typeof profileRes.data === 'object'
+        ? (profileRes.data as { avatar_url?: unknown }).avatar_url
+        : null
+    );
 
     const identities = Array.isArray(authUser.identities)
       ? authUser.identities.map((identity) => identity.provider)
@@ -1101,7 +1153,10 @@ export const rgpdService = {
       notifications: notificationsRes.data ?? [],
       jobOfferClicks: clicksRes.data ?? [],
       jobAlerts: alertsRes.error ? [] : (alertsRes.data ?? []),
+      jobAlertDeliveries: deliveriesRes.error ? [] : (deliveriesRes.data ?? []),
       emailDispatches: dispatchesRes.error ? [] : (dispatchesRes.data ?? []),
+      cvthequeSimulations: cvthequeRes.error ? [] : (cvthequeRes.data ?? []),
+      avatar,
       browser: {
         rhythmCalendar: loadRhythmConfig(),
         rhythmShareIncludesNameAndSchool: loadShareIdentity(),

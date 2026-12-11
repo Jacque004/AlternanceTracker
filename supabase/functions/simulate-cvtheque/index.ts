@@ -205,6 +205,7 @@ async function callOpenAI(prompt: string, ms: number): Promise<string> {
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
+      store: false,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: prompt },

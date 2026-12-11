@@ -24,7 +24,9 @@ const CGU = () => (
       <p>
         Le service {legalConfig.serviceName} est édité par :<br />
         <strong>{legalConfig.editorName}</strong>, {legalConfig.editorForm}.<br />
-        Adresse : {legalConfig.editorAddress}.
+        Personne physique établie en France ({legalConfig.editorAddress}). L’adresse postale du domicile
+        n’est pas affichée sur le site. Elle est envoyée sur demande à l’adresse e-mail ci-dessous, et
+        tenue à la disposition de la CNIL.
       </p>
       <p>
         Contact :{' '}

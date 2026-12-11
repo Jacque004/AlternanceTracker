@@ -77,6 +77,7 @@ async function callOpenAI(prompt: string): Promise<string> {
       },
       body: JSON.stringify({
         model,
+        store: false,
         messages: [
           {
             role: 'system',

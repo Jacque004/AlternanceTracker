@@ -4,7 +4,7 @@ import toast from './toast';
 import { useSupabaseAuth } from '../contexts/SupabaseAuthContext';
 import { buildLegalConsent, legalConfig } from '../config/legal';
 import { rgpdService } from '../services/supabaseService';
-import { clearRhythmLocalData } from '../utils/rhythmCalendar';
+import { clearAccountBrowserData } from '../utils/accountLocalData';
 import { userFacingErrorMessage } from '../utils/errorMessage';
 
 /** Compte déjà créé (souvent via Google) ou politique devenue obsolète. */
@@ -36,7 +36,7 @@ export default function LegalAcceptance() {
     setDeleting(true);
     try {
       await rgpdService.deleteMyAccount();
-      clearRhythmLocalData();
+      clearAccountBrowserData();
       await signOut();
       toast.success('Compte supprimé');
       navigate('/');

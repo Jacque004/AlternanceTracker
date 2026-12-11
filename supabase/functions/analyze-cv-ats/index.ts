@@ -174,6 +174,7 @@ async function callOpenAI(cvText: string): Promise<AtsResult> {
     },
     body: JSON.stringify({
       model: 'gpt-3.5-turbo',
+      store: false,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT_ATS },
         { role: 'user', content: USER_PROMPT_ATS(cvText.trim()) },

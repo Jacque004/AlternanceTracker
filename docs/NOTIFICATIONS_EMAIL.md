@@ -216,6 +216,8 @@ Après cela, les utilisateurs qui ont coché les options dans **Mon espace → N
 
 La fonction `purge-inactive-accounts` envoie un e-mail 30 jours avant la suppression, puis supprime les comptes qui n’ont pas été ouverts depuis 24 mois et qui ont accepté la politique décrivant cette règle.
 
+Tant que cette tâche n’est pas planifiée sur le projet (une fois par mois), la durée de 24 mois annoncée dans la politique ne s’applique pas toute seule.
+
 Sans `RESEND_API_KEY`, elle ne supprime personne.
 
 ```bash

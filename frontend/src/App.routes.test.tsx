@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { legalConfig } from './config/legal';
 import { clearPostLoginPath } from './utils/safeNextPath';
 import { queryClient } from './query/client';
 
@@ -33,7 +34,7 @@ const profileRow = {
   applications_goal: null,
   privacy_policy_accepted_at: '2026-01-15T10:00:00.000Z',
   terms_accepted_at: '2026-01-15T10:00:00.000Z',
-  privacy_policy_version: '2026-12-09',
+  privacy_policy_version: legalConfig.policyVersion,
   terms_version: '2026-10-20',
   marketing_emails_consent: false,
   in_app_notifications_enabled: true,

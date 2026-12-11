@@ -185,6 +185,7 @@ async function callOpenAI(offerText: string, promptSuffix: string): Promise<stri
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
+      store: false,
       messages: [
         { role: 'system', content: 'Tu es un expert RH spécialisé alternance. Tu donnes des conseils concrets, spécifiques à l\'offre fournie, en markdown et en français. Tu cites les mots-clés et éléments de l\'offre.' },
         { role: 'user', content: prompt },
@@ -217,6 +218,7 @@ async function callOpenAI(offerText: string, promptSuffix: string): Promise<stri
     },
     body: JSON.stringify({
       model: 'gpt-4o-mini',
+      store: false,
       messages: [
         { role: 'system', content: 'Tu continues une analyse RH en français, sans répéter le début.' },
         {

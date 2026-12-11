@@ -83,6 +83,7 @@ async function callOpenAI(cvText: string): Promise<string> {
     },
     body: JSON.stringify({
       model: 'gpt-3.5-turbo',
+      store: false,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: prompt },

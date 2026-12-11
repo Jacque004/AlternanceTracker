@@ -21,7 +21,11 @@ const PolitiqueConfidentialite = () => (
         Le responsable du traitement est :<br />
         <strong>{legalConfig.editorName}</strong>, {legalConfig.editorForm}.
       </p>
-      <p>Adresse : {legalConfig.editorAddress}.</p>
+      <p>
+        Le responsable est une personne physique établie en France ({legalConfig.editorAddress}).
+        L’adresse postale du domicile n’est pas affichée sur le site. Elle est envoyée sur demande à
+        l’adresse e-mail ci-dessus, et tenue à la disposition de la CNIL.
+      </p>
       <p>
         Contact :{' '}
         <a href={`mailto:${legalConfig.contactEmail}`} className="text-primary-600 hover:underline">
@@ -60,12 +64,20 @@ const PolitiqueConfidentialite = () => (
         <li><strong>Profil</strong> : école, formation, année, rythme, date de début souhaitée, lien LinkedIn, préférences d’offres et d’e-mails</li>
         <li><strong>Candidatures</strong> : entreprise, poste, statut, dates, notes, URL, historique des changements</li>
         <li><strong>Documents</strong> : CV, lettres, analyses, préparations d’entretien</li>
+        <li><strong>Simulation CVthèque</strong> : texte de l’offre analysée, score de visibilité et résultat. Le CV n’y est pas recopié en entier</li>
         <li><strong>Notifications</strong> : messages affichés dans l’application, et e-mails de service si vous les laissez actifs</li>
         <li><strong>Relance après une pause</strong> : date d’envoi, type et statut de l’e-mail, sans contenu de CV</li>
         <li><strong>Offres</strong> : recherches enregistrées pour les alertes e-mail, et identifiant de l’offre lorsque vous cliquez sur « Voir l’offre »</li>
         <li><strong>Calendrier de rythme</strong> : réglages, nom et école saisis, enregistrés dans ce navigateur uniquement</li>
         <li><strong>Connexion</strong> : date de dernière ouverture de l’application, utilisée pour la durée de conservation</li>
       </ul>
+      <p>
+        Le service ne demande pas de données sensibles. Un CV peut toutefois en contenir si vous les y
+        avez écrites, par exemple une mention de santé, d’origine, d’opinions ou d’appartenance syndicale.
+        N’y mettez ces informations que si elles sont utiles à votre candidature. Elles sont alors
+        enregistrées avec le CV, et peuvent être envoyées au prestataire d’IA lorsque vous lancez une
+        analyse, une lettre, une simulation ou une préparation. Elles ne servent à aucune autre finalité.
+      </p>
       <p className="text-sm text-gray-500 mt-2">
         Des données techniques (adresse IP, journaux) peuvent être traitées par l’hébergeur pour la sécurité
         et le fonctionnement du service. Il n’y a pas de cookie publicitaire ni de mesure d’audience.
@@ -129,6 +141,20 @@ const PolitiqueConfidentialite = () => (
         exemple un CV ou le texte d’une offre). Ils ne sont pas vendus.
       </p>
       <p>
+        <strong>Google (API Gemini).</strong> Seule une clé rattachée à un projet Google Cloud avec
+        facturation active est utilisée. Dans ce cadre, Google n’utilise pas les textes envoyés pour
+        améliorer ses produits. Il peut les conserver pendant une durée limitée afin de détecter les abus.
+        Les journaux du projet, s’ils restent activés, sont conservés au plus 55 jours et peuvent être
+        désactivés dans Google AI Studio. Ils ne sont pas partagés avec Google pour l’amélioration des
+        modèles.
+      </p>
+      <p>
+        <strong>OpenAI.</strong> Les textes envoyés à l’API ne servent pas à entraîner les modèles : cette
+        option reste désactivée dans le compte, et les appels demandent de ne pas stocker la conversation.
+        OpenAI peut conserver ces textes jusqu’à 30 jours pour détecter les abus, et plus longtemps si la
+        loi l’exige.
+      </p>
+      <p>
         Le responsable du traitement voit, dans l’espace d’administration, le nom, le prénom et l’e-mail
         des comptes, afin de gérer les accès. Il n’y consulte pas les CV ni les lettres.
       </p>
@@ -155,16 +181,17 @@ const PolitiqueConfidentialite = () => (
           politique.
         </li>
         <li>
-          <strong>Suppression</strong> : le compte, les candidatures, CV, lettres, analyses, préparations,
-          notifications, clics et la photo sont effacés. Les sauvegardes de Supabase sont ensuite écrasées
+          <strong>Suppression</strong> : le compte, les candidatures, CV, lettres, analyses, simulations
+          CVthèque, préparations, notifications, alertes, clics et la photo sont effacés. Les sauvegardes de Supabase sont ensuite écrasées
           selon la durée du plan (sauvegardes quotidiennes, conservation limitée par l’hébergeur). Elles ne
           servent pas à rouvrir un compte supprimé. Les journaux techniques de GitHub et de Supabase suivent
           la durée propre à chaque hébergeur, en général quelques jours à quelques mois.
         </li>
         <li>
-          <strong>Navigateur</strong> : le calendrier de rythme reste dans le stockage local de cet appareil
-          jusqu’à ce que vous effaciez les données du site, ou jusqu’à la suppression du compte depuis ce
-          navigateur.
+          <strong>Navigateur</strong> : le calendrier de rythme et quelques préférences restent dans le
+          stockage local de cet appareil jusqu’à ce que vous effaciez les données du site. La suppression
+          du compte depuis ce navigateur les retire ici. Un autre navigateur ou un autre appareil conserve
+          sa propre copie jusqu’au même effacement.
         </li>
       </ul>
 
@@ -178,12 +205,18 @@ const PolitiqueConfidentialite = () => (
 
       <h2 className="text-lg font-semibold mt-6 text-gray-900">9. Vos droits</h2>
       <ul className="list-disc pl-6 space-y-1">
-        <li><strong>Accès et portabilité</strong> : bouton « Télécharger mes données » dans Mon espace (fichier JSON)</li>
+        <li><strong>Accès et portabilité</strong> : bouton « Télécharger mes données » dans Mon espace (fichier JSON). Il comprend les simulations CVthèque, les envois d’alertes d’offres, et la photo enregistrée sur le service. La photo fournie par Google reste à l’adresse de Google</li>
         <li><strong>Rectification</strong> : Mon espace, et modification de vos candidatures</li>
         <li><strong>Effacement</strong> : « Supprimer mon compte » dans Mon espace, ou sur l’écran de confirmation si vous ne souhaitez pas accepter les documents</li>
         <li><strong>Opposition et limitation</strong> : par e-mail à {legalConfig.contactEmail}</li>
         <li><strong>E-mails de rappel</strong> : désactivation dans Mon espace, ou via le lien de la relance après 14 jours, sans supprimer le compte</li>
       </ul>
+      <p className="mt-2">
+        Une demande envoyée par e-mail reçoit une réponse dans un délai d’un mois. Si elle est complexe,
+        ou si les demandes sont nombreuses, ce délai peut être prolongé de deux mois. Vous en êtes informé
+        pendant le premier mois. Une pièce d’identité peut être demandée si un doute existe sur l’auteur
+        de la demande, puis détruite une fois la vérification faite.
+      </p>
       <p className="mt-2">
         Vous pouvez aussi introduire une réclamation auprès de la CNIL :{' '}
         <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
