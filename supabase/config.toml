@@ -44,3 +44,7 @@ verify_jwt = false
 # Appelée par le navigateur. Le preflight OPTIONS n'envoie pas le JWT.
 [functions.simulate-cvtheque]
 verify_jwt = false
+
+# Appelée par le navigateur. Le preflight OPTIONS n'envoie pas le JWT.
+[functions.analyze-job-offer]
+verify_jwt = false

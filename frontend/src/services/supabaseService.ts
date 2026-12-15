@@ -663,7 +663,7 @@ export const aiService = {
 
     const accessToken = await getUserAccessTokenForEdgeFunctions();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 28_000);
+    const timer = setTimeout(() => controller.abort(), 70_000);
     try {
       const res = await fetch(`${supabaseUrl}/functions/v1/simulate-cvtheque`, {
         method: 'POST',

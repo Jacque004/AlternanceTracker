@@ -5,7 +5,8 @@ import { parseCvthequeModelText } from '../_shared/cvthequeResult.ts';
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY');
-const BUDGET_MS = 26_000;
+/** Sous la limite d’inactivité de la passerelle (150 s). Un AbortSignal plus court tue l’isolate et produit un 504 sans corps. */
+const DEADLINE_MS = 50_000;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -112,11 +113,21 @@ function summarizeProviderError(raw: string, fallback: string): string {
     };
     const code = parsed.error?.code;
     const status = parsed.error?.status || '';
-    if (code === 429 || status === 'RESOURCE_EXHAUSTED') {
+    const message = parsed.error?.message || '';
+    if (
+      code === 429 ||
+      code === 503 ||
+      status === 'RESOURCE_EXHAUSTED' ||
+      status === 'UNAVAILABLE' ||
+      /high demand/i.test(message)
+    ) {
       return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
     }
-    if (parsed.error?.message) {
-      const msg = parsed.error.message.replace(/\s+/g, ' ').trim();
+    if (/insufficient_quota|no credits|billing/i.test(message)) {
+      return 'Le secours OpenAI n’a plus de crédit.';
+    }
+    if (message) {
+      const msg = message.replace(/\s+/g, ' ').trim();
       return msg.length > 180 ? `${msg.slice(0, 180)}…` : msg;
     }
   } catch {
@@ -131,11 +142,20 @@ function summarizeProviderError(raw: string, fallback: string): string {
   return fallback;
 }
 
-function timeoutSignal(ms: number): AbortSignal {
-  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
-  const controller = new AbortController();
-  setTimeout(() => controller.abort(), ms);
-  return controller.signal;
+function geminiGenerationConfig(model: string): Record<string, unknown> {
+  const base = {
+    maxOutputTokens: 3072,
+    responseMimeType: 'application/json',
+  };
+  // Gemini 3 refuse thinkingBudget (400). thinkingLevel LOW évite de brûler le plafond en raisonnement.
+  if (model.startsWith('gemini-3')) {
+    return { ...base, thinkingConfig: { thinkingLevel: 'LOW' } };
+  }
+  // Gemini 2.0 refuse thinkingConfig. thinkingBudget ne concerne que la série 2.5.
+  if (model.startsWith('gemini-2.5')) {
+    return { ...base, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } };
+  }
+  return { ...base, temperature: 0.3 };
 }
 
 function textFromGemini(data: {
@@ -149,56 +169,62 @@ function textFromGemini(data: {
     .trim();
 }
 
-async function callGemini(prompt: string, ms: number): Promise<string> {
-  const models = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.8-flash'];
-  const started = Date.now();
+const GEMINI_ATTEMPT_MS = 12_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function callGemini(prompt: string): Promise<string> {
+  // 2.5-flash-lite et 2.0-flash renvoient 404. 2.5-flash répond, avec des 503 brefs :
+  // un second essai suffit souvent. Puis les modèles Gemini 3 encore servis.
+  const models = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
   let lastError = 'L’IA est indisponible pour le moment. Réessayez dans quelques minutes.';
   for (const model of models) {
-    const remaining = ms - (Date.now() - started);
-    if (remaining < 5000) break;
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          signal: timeoutSignal(remaining - 400),
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              maxOutputTokens: 3072,
-              temperature: 0.3,
-              responseMimeType: 'application/json',
-              thinkingConfig: { thinkingBudget: 0 },
-            },
-          }),
-        },
-      );
-      if (!res.ok) {
-        const errText = await res.text();
-        lastError = summarizeProviderError(errText, 'L’IA est indisponible pour le moment. Réessayez dans quelques minutes.');
-        if (res.status === 401 || res.status === 403) throw new Error(lastError);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(GEMINI_ATTEMPT_MS),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: geminiGenerationConfig(model),
+            }),
+          },
+        );
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error(`simulate-cvtheque ${model}: ${detail.slice(0, 200)}`);
+        lastError = 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
+        break;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const text = textFromGemini(data);
+        if (text) return text;
+        console.error(`simulate-cvtheque ${model}: réponse vide`);
+        lastError = 'L’IA n’a rien renvoyé. Relancez la simulation.';
+        break;
+      }
+      const errText = await res.text();
+      console.error(`simulate-cvtheque ${model}: ${errText.slice(0, 400)}`);
+      lastError = summarizeProviderError(errText, 'L’IA est indisponible pour le moment. Réessayez dans quelques minutes.');
+      if (res.status === 401 || res.status === 403) throw new Error(lastError);
+      if (res.status === 404) break;
+      if ((res.status === 429 || res.status === 503) && attempt === 0) {
+        await sleep(1500);
         continue;
       }
-      const data = await res.json();
-      const text = textFromGemini(data);
-      if (text) return text;
-      lastError = 'L’IA n’a rien renvoyé. Relancez la simulation.';
-    } catch (error) {
-      if (isAbort(error)) {
-        lastError = 'L’IA a mis trop de temps à répondre. Réessayez dans quelques minutes.';
-        continue;
-      }
-      throw error;
+      break;
     }
   }
   throw new Error(lastError);
 }
 
-async function callOpenAI(prompt: string, ms: number): Promise<string> {
+async function callOpenAI(prompt: string): Promise<string> {
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
-    signal: timeoutSignal(ms),
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${OPENAI_API_KEY}`,
@@ -217,6 +243,7 @@ async function callOpenAI(prompt: string, ms: number): Promise<string> {
   });
   if (!res.ok) {
     const errText = await res.text();
+    console.error(`simulate-cvtheque openai: ${errText.slice(0, 400)}`);
     throw new Error(summarizeProviderError(errText, 'L’IA est indisponible pour le moment. Réessayez dans quelques minutes.'));
   }
   const data = await res.json();
@@ -225,47 +252,56 @@ async function callOpenAI(prompt: string, ms: number): Promise<string> {
   return raw;
 }
 
-function isAbort(error: unknown): boolean {
-  return error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('La simulation a pris trop de temps. Réessayez dans un instant.'));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 async function simulate(prompt: string): Promise<ReturnType<typeof parseCvthequeModelText>> {
   const started = Date.now();
   const errors: string[] = [];
-  const left = () => BUDGET_MS - (Date.now() - started);
 
-  if (GEMINI_API_KEY && left() > 8000) {
-    try {
-      const geminiMs = OPENAI_API_KEY ? Math.min(12_000, left() - 10_000) : left() - 1000;
-      const text = await callGemini(`${SYSTEM_PROMPT}\n\n${prompt}`, geminiMs);
-      return parseCvthequeModelText(text);
-    } catch (error) {
-      if (isAbort(error) && !OPENAI_API_KEY) {
-        throw new Error('La simulation a pris trop de temps. Réessayez dans un instant.');
+  const work = (async () => {
+    if (GEMINI_API_KEY) {
+      try {
+        const text = await callGemini(`${SYSTEM_PROMPT}\n\n${prompt}`);
+        return parseCvthequeModelText(text);
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : 'Erreur Gemini');
       }
-      const raw = error instanceof Error ? error.message : 'Erreur Gemini';
-      errors.push(/signal timed out/i.test(raw) ? 'L’IA a mis trop de temps à répondre. Réessayez dans quelques minutes.' : raw);
     }
-  }
 
-  if (OPENAI_API_KEY && left() > 4000) {
-    try {
-      const text = await callOpenAI(prompt, Math.min(12_000, left() - 500));
-      return parseCvthequeModelText(text);
-    } catch (error) {
-      if (isAbort(error)) {
-        throw new Error('La simulation a pris trop de temps. Réessayez dans un instant.');
+    if (OPENAI_API_KEY && Date.now() - started < 15_000) {
+      try {
+        const text = await callOpenAI(prompt);
+        return parseCvthequeModelText(text);
+      } catch (error) {
+        errors.push(error instanceof Error ? error.message : 'Erreur OpenAI');
+        throw new Error(errors.filter(Boolean).join(' — ') || 'L’IA est indisponible pour le moment.');
       }
-      errors.push(error instanceof Error ? error.message : 'Erreur OpenAI');
-      throw new Error(errors.filter(Boolean).join(' — ') || 'L’IA est indisponible pour le moment.');
     }
-  }
 
-  if (!GEMINI_API_KEY && !OPENAI_API_KEY) {
-    throw new Error('Aucune clé API configurée. Ajoutez GEMINI_API_KEY ou OPENAI_API_KEY.');
-  }
-  if (errors.length > 0) throw new Error(errors.join(' — '));
-  throw new Error('La simulation a pris trop de temps. Réessayez dans un instant.');
+    if (!GEMINI_API_KEY && !OPENAI_API_KEY) {
+      throw new Error('Aucune clé API configurée. Ajoutez GEMINI_API_KEY ou OPENAI_API_KEY.');
+    }
+    if (errors.length > 0) throw new Error(errors.join(' — '));
+    throw new Error('L’IA est indisponible pour le moment. Réessayez dans quelques minutes.');
+  })();
+
+  return withDeadline(work, DEADLINE_MS);
 }
 
 serve(async (req) => {
@@ -331,7 +367,7 @@ serve(async (req) => {
       const message = error instanceof Error && error.message
         ? error.message
         : 'L’IA est indisponible pour le moment. Réessayez dans quelques minutes.';
-      const status = /trop de temps/i.test(message) ? 504 : 502;
+      const status = /trop de temps/i.test(message) ? 503 : 502;
       return jsonResponse({ error: message }, status);
     }
   } catch {

@@ -37,7 +37,7 @@ Termine obligatoirement par une formule de politesse et une mention du candidat 
 
 async function callGemini(prompt: string): Promise<string> {
   const fullText = LETTER_SYSTEM + '\n\n' + prompt;
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'];
   let lastError = '';
   for (const model of modelsToTry) {
     const res = await fetch(

@@ -10,17 +10,101 @@ export interface OfferTextCandidate {
 const JOB_SIGNAL =
   /mission|profil|comp[eé]tence|alternance|apprentissage|contrat|descriptif|poste|exp[eé]rience|recrut|candidat|dipl[oô]me|qualification|responsabilit/i;
 
-export function tidyOfferText(value: string): string {
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  eacute: 'é',
+  egrave: 'è',
+  ecirc: 'ê',
+  euml: 'ë',
+  agrave: 'à',
+  acirc: 'â',
+  auml: 'ä',
+  ccedil: 'ç',
+  icirc: 'î',
+  iuml: 'ï',
+  igrave: 'ì',
+  ocirc: 'ô',
+  oelig: 'œ',
+  ograve: 'ò',
+  ouml: 'ö',
+  ugrave: 'ù',
+  ucirc: 'û',
+  uuml: 'ü',
+  yuml: 'ÿ',
+  Eacute: 'É',
+  Egrave: 'È',
+  Ecirc: 'Ê',
+  Agrave: 'À',
+  Acirc: 'Â',
+  Ccedil: 'Ç',
+  OElig: 'Œ',
+  Ugrave: 'Ù',
+  Ucirc: 'Û',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  laquo: '«',
+  raquo: '»',
+  hellip: '…',
+  ndash: '–',
+  mdash: '—',
+  euro: '€',
+  bull: '•',
+  middot: '·',
+  shy: '',
+  thinsp: ' ',
+  ensp: ' ',
+  emsp: ' ',
+  deg: '°',
+};
+
+function splitGluedLists(value: string): string {
   return value
-    .replace(/\u0000/g, '')
-    .replace(/\r/g, '')
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
+    .replace(/:\s*-\s+/g, ':\n- ')
+    .replace(/([^\s\n])\s*-\s+(?=[A-ZÀ-ÖØ-Ý0-9])/g, '$1\n- ')
+    .replace(/:([A-Za-zÀ-ÿ])/g, ': $1')
+    .replace(/([a-zà-ÿ]{3,})\.([A-ZÀ-ÖØ-Ý])/g, '$1. $2');
+}
+
+/** Remplace un passage collé par la même annonce déjà découpée en paragraphes. */
+function preferCleanerOverlap(host: string, cleaner: string): string {
+  const start = cleaner.slice(0, 40).trim();
+  const end = cleaner.slice(-40).trim();
+  if (start.length < 24 || end.length < 24) return host;
+  const startAt = host.indexOf(start);
+  const endAt = host.lastIndexOf(end);
+  if (startAt < 0 || endAt < startAt) return host;
+  const current = host.slice(startAt, endAt + end.length);
+  if (current.length > cleaner.length * 2 + 200) return host;
+  if (cleaner.split('\n').length <= current.split('\n').length) return host;
+  return `${host.slice(0, startAt)}${cleaner}${host.slice(endAt + end.length)}`;
+}
+
+export function tidyOfferText(value: string): string {
+  const lines = splitGluedLists(
+    value
+      .replace(/\u0000/g, '')
+      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
+      .replace(/\r/g, '')
+      .replace(/<!\[CDATA\[|\]\]>/g, ''),
+  )
     .replace(/[ \t]{2,}/g, ' ')
+    .split('\n')
+    .map((line) => line.trim());
+  return lines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n{2,}(?=- )/g, '\n')
     .trim();
 }
 
-export function decodeHtmlEntities(value: string): string {
+function decodeHtmlEntitiesOnce(value: string): string {
   return value
     .replace(/&#x([0-9a-fA-F]+);/gi, (full, hex: string) => {
       const code = parseInt(hex, 16);
@@ -40,27 +124,59 @@ export function decodeHtmlEntities(value: string): string {
         return full;
       }
     })
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'");
+    .replace(/&([a-zA-Z]+);/g, (full, name: string) => NAMED_ENTITIES[name] ?? full);
+}
+
+export function decodeHtmlEntities(value: string): string {
+  const once = decodeHtmlEntitiesOnce(value);
+  return once === value ? once : decodeHtmlEntitiesOnce(once);
+}
+
+/** Balise HTML, y compris un « > » dans un attribut entre guillemets (Stimulus : click->…). */
+const HTML_TAG = String.raw`<(?:[^>"']|"[^"]*"|'[^']*')*>`;
+
+function stripWholeElements(html: string, names: string[]): string {
+  let out = html;
+  for (const name of names) {
+    const re = new RegExp(
+      `<${name}\\b(?:[^>"']|"[^"]*"|'[^']*')*>[\\s\\S]*?<\\/${name}\\s*>`,
+      'gi',
+    );
+    out = out.replace(re, ' ');
+  }
+  return out;
+}
+
+const UI_LINE =
+  /^(?:[-•]\s*)?(?:postuler(?:\s+maintenant)?|se connecter|connexion|s['’]inscrire|inscrivez-vous|accepter(?:\s+tout)?|tout accepter|refuser(?:\s+tout)?|g[eé]rer mes cookies|cookies?|newsletter|voir plus|voir moins|cr[eé]er une alerte|ajouter aux favoris|partager|continuer|fermer|menu|lire dans l['’]app|me pr[eé]parer|analyser mon cv|r[eé]sumer l['’]offre)$/i;
+
+function isNoiseLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  if (UI_LINE.test(trimmed)) return true;
+  if (trimmed.length <= 220 && /->/.test(trimmed) && /[#@]/.test(trimmed)) return true;
+  if (/^[\s"'=:>/-]+$/.test(trimmed)) return true;
+  return false;
+}
+
+function withoutNoiseLines(value: string): string {
+  return value
+    .split('\n')
+    .filter((line) => !isNoiseLine(line))
+    .join('\n');
 }
 
 export function htmlToText(value: string): string {
-  const withoutCode = value
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ');
+  const withoutCode = stripWholeElements(
+    value.replace(/<!--[\s\S]*?-->/g, ' '),
+    ['script', 'style', 'noscript', 'svg'],
+  );
+  const withBreaks = withoutCode
+    .replace(new RegExp(String.raw`<br\b(?:[^>"']|"[^"]*"|'[^']*')*>`, 'gi'), '\n')
+    .replace(/<\/(p|div|h[1-6]|li|tr|section|article|ul|ol|table|blockquote)\s*>/gi, '\n')
+    .replace(new RegExp(String.raw`<li\b(?:[^>"']|"[^"]*"|'[^']*')*>`, 'gi'), '\n- ');
   return tidyOfferText(
-    decodeHtmlEntities(
-      withoutCode
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/(p|div|h[1-6]|li|tr|section|article|ul|ol|table)>/gi, '\n')
-        .replace(/<li[^>]*>/gi, '\n- ')
-        .replace(/<[^>]+>/g, ' ')
-    )
+    withoutNoiseLines(decodeHtmlEntities(withBreaks.replace(new RegExp(HTML_TAG, 'g'), ' '))),
   );
 }
 
@@ -126,10 +242,11 @@ export function chooseOfferText(candidates: OfferTextCandidate[]): string {
 
 function scoreCandidate(candidate: OfferTextCandidate): number {
   const signal = offerSignal(candidate.text);
-  let score = Math.min(candidate.text.length, 8000) / 25 + signal * 40;
-  if (candidate.structured && candidate.text.length >= 180) score += 350;
-  if (candidate.structured && candidate.text.length >= 500) score += 200;
+  let score = Math.min(candidate.text.length, 8000) / 20 + signal * 35;
+  if (candidate.structured && candidate.text.length >= 180) score += 80;
+  if (candidate.structured && candidate.text.length >= 900) score += 420;
   if (looksLikeNavigationDump(candidate.text)) score -= 800;
+  if (candidate.text.length > 4500 && signal < 6) score -= 350;
   return score;
 }
 
@@ -157,10 +274,55 @@ function textLeaf(value: unknown, depth = 0): string {
   }
   const record = asRecord(value);
   if (!record) return '';
-  const named = record.name ?? record.libelle ?? record.label ?? record.value;
+  const named = record.name ?? record.libelle ?? record.label ?? record.value ?? record.text;
   if (typeof named === 'string' && named.trim()) return htmlToText(named);
   if (typeof record.description === 'string') return htmlToText(record.description);
   return '';
+}
+
+const SCHEMA_EMPLOYMENT =
+  /^(full[-_ ]?time|part[-_ ]?time|intern|temporary|contractor|per[-_ ]?diem|volunteer|other)$/i;
+
+function isPlaceholder(text: string): boolean {
+  return /^(no requirements?|not specified|unspecified|n\/a|none|null|-)$/i.test(text.trim());
+}
+
+function formatContract(value: unknown): string {
+  return textLeaf(value)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !SCHEMA_EMPLOYMENT.test(line) && !isPlaceholder(line))
+    .join(', ');
+}
+
+function proseSection(title: string, value: unknown): string {
+  const body = tidyOfferText(textLeaf(value));
+  if (body.length < 40 || isPlaceholder(body)) return '';
+  return `${title}\n${body}`;
+}
+
+function pushFreshList(parts: string[], title: string, value: unknown): void {
+  const hay = parts.join('\n').toLowerCase();
+  const fresh = bulletLines(value).filter((line) => {
+    if (isPlaceholder(line)) return false;
+    const probe = line.slice(0, 64).toLowerCase();
+    if (probe.length < 4) return true;
+    return !hay.includes(probe);
+  });
+  if (!fresh.length) return;
+  parts.push(`${title}\n${fresh.map((line) => `- ${line}`).join('\n')}`);
+}
+
+function appendDetail(parts: string[], title: string, value: unknown): void {
+  if (typeof value === 'string') {
+    const block = proseSection(title, value);
+    if (!block) return;
+    const probe = block.split('\n').slice(1).join('\n').trim().slice(0, 80).toLowerCase();
+    if (probe.length >= 40 && parts.join('\n').toLowerCase().includes(probe)) return;
+    parts.push(block);
+    return;
+  }
+  pushFreshList(parts, title, value);
 }
 
 function bulletLines(value: unknown): string[] {
@@ -170,13 +332,6 @@ function bulletLines(value: unknown): string[] {
     .split('\n')
     .map((line) => line.replace(/^[-•]\s*/, '').trim())
     .filter((line) => line.length >= 2);
-}
-
-function section(title: string, value: unknown): string {
-  const lines = bulletLines(value);
-  if (!lines.length) return '';
-  if (lines.length === 1 && lines[0].length > 180) return `${title}\n${lines[0]}`;
-  return `${title}\n${lines.map((line) => `- ${line}`).join('\n')}`;
 }
 
 function formatLocation(value: unknown): string {
@@ -197,7 +352,8 @@ function formatLocation(value: unknown): string {
     const city = [address.postalCode, address.addressLocality]
       .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
       .join(' ');
-    const line = [city, address.addressRegion, address.addressCountry]
+    const country = typeof address.addressCountry === 'string' ? address.addressCountry.trim() : '';
+    const line = [city, address.addressRegion, /^[A-Za-z]{2}$/.test(country) ? '' : country]
       .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
       .join(', ');
     if (line) chunks.push(line);
@@ -211,23 +367,26 @@ function formatJobPosting(record: Record<string, unknown>): string {
   const title = textLeaf(record.title);
   const company = textLeaf(org?.name ?? record.employerName);
   const location = formatLocation(record.jobLocation);
-  const contract = textLeaf(record.employmentType);
+  const contract = formatContract(record.employmentType);
   if (title) lines.push(`Poste : ${title}`);
   if (company) lines.push(`Entreprise : ${company}`);
   if (location) lines.push(`Lieu : ${location}`);
   if (contract) lines.push(`Contrat : ${contract}`);
 
-  const blocks = [
-    section('Description', record.description),
-    section('Missions', record.responsibilities),
-    section('Compétences', record.skills),
-    section('Profil recherché', record.qualifications),
-    section('Expérience', record.experienceRequirements),
-    section('Formation', record.educationRequirements),
-    section('Avantages', record.jobBenefits),
-  ].filter(Boolean);
+  const parts = [...lines];
+  let description = proseSection('Description', record.description);
+  if (description && typeof record.qualifications === 'string') {
+    description = preferCleanerOverlap(description, tidyOfferText(textLeaf(record.qualifications)));
+  }
+  if (description) parts.push(description);
+  appendDetail(parts, 'Missions', record.responsibilities);
+  appendDetail(parts, 'Compétences', record.skills);
+  appendDetail(parts, 'Profil recherché', record.qualifications);
+  appendDetail(parts, 'Expérience', record.experienceRequirements);
+  appendDetail(parts, 'Formation', record.educationRequirements);
+  appendDetail(parts, 'Avantages', record.jobBenefits);
 
-  return tidyOfferText([...lines, ...blocks].join('\n\n'));
+  return tidyOfferText(parts.join('\n\n'));
 }
 
 function walkJobPostings(node: unknown, out: string[], depth: number): void {
@@ -247,20 +406,26 @@ function walkJobPostings(node: unknown, out: string[], depth: number): void {
   }
 }
 
-export function structuredOffersFromHtml(html: string): string[] {
-  const found: string[] = [];
-  const re = /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+/** Scripts JSON-LD, y compris quand le « + » est écrit &#x2B; ou &#43;. */
+export function parseJsonLdBlocks(html: string): unknown[] {
+  const found: unknown[] = [];
+  const re = /<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script>/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(html)) !== null) {
-    let raw = match[1].trim().replace(/^\uFEFF/, '');
+    const typeMatch = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(match[1] ?? '');
+    const rawType = typeMatch?.[1] || typeMatch?.[2] || typeMatch?.[3] || '';
+    if (!rawType) continue;
+    const type = decodeHtmlEntities(rawType).replace(/\s+/g, '').toLowerCase();
+    if (!type.startsWith('application/ld+json')) continue;
+    let raw = match[2].trim().replace(/^\uFEFF/, '');
     const cdata = raw.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/i);
     if (cdata) raw = cdata[1].trim();
     if (!raw) continue;
     try {
-      walkJobPostings(JSON.parse(raw), found, 0);
+      found.push(JSON.parse(raw));
     } catch {
       try {
-        walkJobPostings(JSON.parse(decodeHtmlEntities(raw)), found, 0);
+        found.push(JSON.parse(decodeHtmlEntities(raw)));
       } catch {
         continue;
       }
@@ -269,13 +434,29 @@ export function structuredOffersFromHtml(html: string): string[] {
   return found;
 }
 
+export function structuredOffersFromHtml(html: string): string[] {
+  const found: string[] = [];
+  for (const block of parseJsonLdBlocks(html)) walkJobPostings(block, found, 0);
+  return found;
+}
+
+const OFFER_START =
+  /missions?(?:\s+du\s+poste)?|profil\s+recherch|descriptif\s+du\s+poste|vos\s+missions|votre\s+r[oô]le|responsabilit[eé]s(?:\s+principales)?/i;
+
+/** Laisse le titre juste avant le corps, et retire le menu qui le précède. */
+function trimToOffer(text: string): string {
+  const lines = text.split('\n');
+  const index = lines.findIndex((line) => OFFER_START.test(line));
+  if (index <= 4) return text;
+  const prelude = lines.slice(Math.max(0, index - 6), index).filter((line) => {
+    const trimmed = line.trim();
+    return trimmed.length >= 8 && trimmed.length <= 180;
+  });
+  return tidyOfferText([...prelude, ...lines.slice(index)].join('\n'));
+}
+
 function extractVisibleOffer(html: string): string {
-  const stripped = html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
-    .replace(/<footer[\s\S]*?<\/footer>/gi, ' ')
-    .replace(/<header[\s\S]*?<\/header>/gi, ' ');
+  const stripped = stripWholeElements(html, ['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'header']);
   const markers = [
     /itemprop=["']description["']/i,
     /id=["'][^"']*description[^"']*["']/i,
@@ -286,9 +467,9 @@ function extractVisibleOffer(html: string): string {
   const chunks = markers.flatMap((marker) => {
     const found = marker.exec(stripped);
     if (!found || found.index == null) return [];
-    return [htmlToText(stripped.slice(found.index, found.index + 40_000))];
+    return [trimToOffer(htmlToText(stripped.slice(found.index, found.index + 80_000)))];
   });
-  chunks.push(htmlToText(stripped).slice(0, 20_000));
+  chunks.push(trimToOffer(htmlToText(stripped)));
   return chooseOfferText(chunks.map((text) => ({ text })));
 }
 
@@ -305,11 +486,29 @@ export function cleanJinaReaderText(raw: string): string {
 }
 
 export function offerTextFromSources(html: string, jinaPlain?: string): string {
-  const candidates: OfferTextCandidate[] = [
-    ...structuredOffersFromHtml(html).map((text) => ({ text, structured: true as const })),
-    { text: extractVisibleOffer(html) },
-  ];
-  if (jinaPlain) candidates.push({ text: cleanJinaReaderText(jinaPlain) });
+  const structured = structuredOffersFromHtml(html)
+    .map((text) => tidyOfferText(text))
+    .filter((text) => text.length >= 40)
+    .sort((a, b) => b.length - a.length);
+  const bestStructured = structured[0] ?? '';
+  if (isSubstantialOfferText(bestStructured) && bestStructured.length >= 900) {
+    return clipOfferText(bestStructured);
+  }
+
+  const page = extractVisibleOffer(html);
+  const reader = jinaPlain ? cleanJinaReaderText(jinaPlain) : '';
+  const longerPage =
+    [page, reader]
+      .filter((text) => isUsableOfferText(text) && !looksLikeNavigationDump(text))
+      .sort((a, b) => b.length - a.length)[0] ?? '';
+  const pageIsRicher =
+    longerPage.length >= Math.max(bestStructured.length + 400, Math.ceil(bestStructured.length * 1.6)) &&
+    offerSignal(longerPage) >= 3;
+  if (pageIsRicher) return clipOfferText(longerPage);
+
+  const candidates: OfferTextCandidate[] = structured.map((text) => ({ text, structured: true as const }));
+  candidates.push({ text: page });
+  if (reader) candidates.push({ text: reader });
   return chooseOfferText(candidates);
 }
 

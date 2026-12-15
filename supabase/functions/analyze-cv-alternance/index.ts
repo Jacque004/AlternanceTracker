@@ -45,7 +45,7 @@ Sois direct, bienveillant et concret. Utilise des listes à puces. Le candidat d
 async function callGemini(cvText: string): Promise<string> {
   const fullPrompt =
     SYSTEM_PROMPT + '\n\n' + USER_PROMPT_PREFIX + wrapUserData('cv', cvText) + '\n' + USER_PROMPT_SUFFIX;
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'];
   let lastError: string = '';
   for (const model of modelsToTry) {
     const res = await fetch(

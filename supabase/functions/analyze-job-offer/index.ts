@@ -84,34 +84,43 @@ ${parts.join('\n\n')}`;
 
 type GeminiPart = { text?: string; thought?: boolean };
 
-function geminiGenerationConfig(): Record<string, unknown> {
+function geminiGenerationConfig(model: string): Record<string, unknown> {
   // Gemini 3 ignore temperature et refuse thinkingBudget (400). thinkingLevel LOW
   // garde une réponse visible sans consommer le plafond de tokens en raisonnement.
+  // Les modèles 2.x refusent thinkingLevel : on ne l’envoie que pour Gemini 3.
+  if (model.startsWith('gemini-3')) {
+    return {
+      maxOutputTokens: 8192,
+      thinkingConfig: { thinkingLevel: 'LOW' },
+    };
+  }
   return {
     maxOutputTokens: 8192,
-    thinkingConfig: { thinkingLevel: 'LOW' },
+    temperature: 0.35,
   };
 }
 
+function isOverloaded(raw: string, status?: number): boolean {
+  return status === 429 || status === 503 || /UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|quota|rate.?limit/i.test(raw);
+}
+
 function summarizeProviderError(raw: string): string {
+  if (/insufficient_quota|no credits|billing/i.test(raw)) {
+    return 'Le compte OpenAI n’a plus de crédit.';
+  }
+  if (isOverloaded(raw)) {
+    return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
+  }
   try {
     const parsed = JSON.parse(raw) as {
       error?: { code?: number; status?: string; message?: string };
     };
-    const code = parsed.error?.code;
-    const status = parsed.error?.status || '';
-    if (code === 429 || status === 'RESOURCE_EXHAUSTED') {
-      return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
-    }
     if (parsed.error?.message) {
       const msg = parsed.error.message.replace(/\s+/g, ' ').trim();
       return msg.length > 180 ? `${msg.slice(0, 180)}…` : msg;
     }
   } catch {
     // corps non JSON
-  }
-  if (/quota|rate.?limit|resource_exhausted|429/i.test(raw)) {
-    return 'L’IA est momentanément saturée. Réessayez dans quelques minutes.';
   }
   return 'L’analyse IA a échoué. Réessayez dans quelques minutes.';
 }
@@ -132,19 +141,26 @@ function textFromGemini(data: {
 async function generateGemini(
   model: string,
   prompt: string,
-): Promise<{ text: string; truncated: boolean } | { error: string }> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: geminiGenerationConfig(),
-      }),
-    },
-  );
-  if (!res.ok) return { error: await res.text() };
+): Promise<{ text: string; truncated: boolean } | { error: string; status?: number }> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: geminiGenerationConfig(model),
+        }),
+      },
+    );
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return { error: detail || 'timeout', status: 503 };
+  }
+  if (!res.ok) return { error: await res.text(), status: res.status };
   const data = await res.json();
   const result = textFromGemini(data);
   if (!result.text) return { error: 'Réponse vide' };
@@ -153,10 +169,15 @@ async function generateGemini(
 
 async function callGemini(offerText: string, promptSuffix: string): Promise<string> {
   const fullPrompt = PROMPT_PREFIX + wrapUserData('offre', offerText) + '\n' + promptSuffix;
-  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  // 2.5-flash-lite et 2.0-flash sont retirés (404). 2.5-flash répond, parfois après un 503 bref.
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
   let lastError = '';
   for (const model of modelsToTry) {
-    const first = await generateGemini(model, fullPrompt);
+    let first = await generateGemini(model, fullPrompt);
+    if ('error' in first && isOverloaded(first.error, first.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      first = await generateGemini(model, fullPrompt);
+    }
     if ('error' in first) {
       console.error(`analyze-job-offer ${model}: ${first.error.slice(0, 400)}`);
       lastError = summarizeProviderError(first.error);
@@ -196,14 +217,7 @@ async function callOpenAI(offerText: string, promptSuffix: string): Promise<stri
   });
   if (!res.ok) {
     const errText = await res.text();
-    let msg = 'Erreur API OpenAI.';
-    try {
-      const errJson = JSON.parse(errText);
-      if (errJson.error?.message) msg += ' ' + errJson.error.message;
-    } catch {
-      if (errText.length < 200) msg += ' ' + errText;
-    }
-    throw new Error(msg);
+    throw new Error(summarizeProviderError(errText));
   }
   const data = await res.json();
   const choice = data.choices?.[0];
@@ -334,6 +348,15 @@ serve(async (req) => {
         } catch (geminiError) {
           if (!OPENAI_API_KEY) throw geminiError;
           console.error('analyze-job-offer: Gemini en échec, secours OpenAI');
+          try {
+            return await callOpenAI(text, suffix);
+          } catch (openaiError) {
+            const openaiMsg = openaiError instanceof Error ? openaiError.message : '';
+            if (/crédit/i.test(openaiMsg)) {
+              throw new Error('L’analyse est indisponible : Gemini est saturé et le compte OpenAI n’a plus de crédit.');
+            }
+            throw openaiError;
+          }
         }
       }
       return callOpenAI(text, suffix);

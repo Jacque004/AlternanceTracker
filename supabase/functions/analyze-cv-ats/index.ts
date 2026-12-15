@@ -123,7 +123,7 @@ function summarizeProviderError(raw: string, fallback: string): string {
 
 async function callGemini(cvText: string): Promise<AtsResult> {
   const fullPrompt = SYSTEM_PROMPT_ATS + '\n\n' + USER_PROMPT_ATS(cvText.trim());
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'];
   let lastError = '';
   for (const model of modelsToTry) {
     const res = await fetch(

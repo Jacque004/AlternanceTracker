@@ -3,7 +3,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { resolveOfferText } from '../_shared/fetchOfferBody.ts';
-import { isUsableOfferText } from '../_shared/offerPageText.ts';
+import { isUsableOfferText, parseJsonLdBlocks } from '../_shared/offerPageText.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -443,24 +443,8 @@ function scoreExtract(c: JobPostingExtract): number {
 
 /** Agrège les blocs JobPosting des scripts JSON-LD de la page. */
 function extractFromJsonLd(html: string): JobPostingExtract | null {
-  const re = /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   const candidates: JobPostingExtract[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    let raw = m[1].trim().replace(/^\uFEFF/, '');
-    const cdata = raw.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/i);
-    if (cdata) raw = cdata[1].trim();
-    if (!raw) continue;
-    let data: unknown;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      try {
-        data = JSON.parse(decodeHtmlEntities(raw));
-      } catch {
-        continue;
-      }
-    }
+  for (const data of parseJsonLdBlocks(html)) {
     const idMap = new Map<string, Record<string, unknown>>();
     buildIdMap(data, idMap);
     walkJobPosting(data, candidates, idMap);

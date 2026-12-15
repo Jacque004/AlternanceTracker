@@ -105,4 +105,95 @@ Contrat d’apprentissage de 12 mois.`;
     expect(text.length).toBeGreaterThan(500);
     expect(text).not.toContain('Extrait trop court');
   });
+
+  it('lit l’annonce quand le type JSON-LD encode le signe + et ignore le menu', () => {
+    const posting = {
+      '@context': 'https://schema.org',
+      '@type': 'JobPosting',
+      title: 'Alternance développeur',
+      hiringOrganization: { '@type': 'Organization', name: 'Atelier Nord' },
+      description: `<p>Les missions du poste</p><p>${'Concevoir des interfaces et des API en alternance. '.repeat(20)}</p><p>Profil recherché : bac+3, rigueur et travail en équipe.</p>`,
+      skills: ['TypeScript', 'PostgreSQL'],
+    };
+    const html = `<html><body>
+      <button data-action="click->analytics#push">Postuler</button>
+      <nav>Se connecter Accepter tout les cookies newsletter</nav>
+      <script type="application/ld&#x2B;json">${JSON.stringify(posting)}</script>
+    </body></html>`;
+
+    const text = offerTextFromSources(html);
+    expect(text).toContain('Atelier Nord');
+    expect(text).toContain('TypeScript');
+    expect(text).toContain('PostgreSQL');
+    expect(text).toContain('Concevoir des interfaces');
+    expect(text).not.toContain('analytics#push');
+    expect(text).not.toContain('Se connecter');
+  });
+
+  it('garde les paragraphes, retire le CDATA et les codes de contrat techniques', () => {
+    const html = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'JobPosting',
+      title: 'Développeur',
+      employmentType: 'CONTRACTOR',
+      description:
+        '<p>&lt;![CDATA[</p><p>Vous participez aux missions de l’équipe produit en alternance.</p><p>Profil recherché : bac+5, compétence en analyse et contrat d’apprentissage de 24 mois.</p><p>]]&gt;</p>',
+    })}</script>`;
+
+    const text = offerTextFromSources(html);
+    expect(text).toContain('missions de l’équipe produit');
+    expect(text).toContain('Profil recherché');
+    expect(text).not.toContain('CDATA');
+    expect(text).not.toContain('CONTRACTOR');
+    expect(text).not.toMatch(/^- Vous participez/m);
+  });
+
+  it('décode les accents écrits en entités HTML', () => {
+    const html = `<script type="application/ld+json">${JSON.stringify({
+      '@type': 'JobPosting',
+      title: 'D&eacute;veloppeur',
+      description: `<p>${'Mission en alternance : comp&eacute;tence en analyse et profil recherch&eacute; bac+3. '.repeat(16)}</p>`,
+    })}</script>`;
+
+    const text = offerTextFromSources(html);
+    expect(text).toContain('Développeur');
+    expect(text).toContain('compétence');
+    expect(text).toContain('recherché');
+    expect(text).not.toContain('eacute');
+  });
+
+  it('ne laisse pas fuiter les attributs du site dans le texte visible', () => {
+    const html = `<html><body>
+      <header><button data-action="turbo:frame-missing@window->content-missing#handleFrameMissing">Menu</button></header>
+      <main>
+        <h2>Les missions du poste</h2>
+        <p>${'Participer aux missions de développement en alternance, avec un profil bac+3 et des compétences en test. '.repeat(8)}</p>
+        <h2>Profil recherché</h2>
+        <p>Compétences : React et TypeScript. Contrat d’apprentissage.</p>
+      </main>
+    </body></html>`;
+
+    const text = offerTextFromSources(html);
+    expect(text).toContain('Participer aux missions');
+    expect(text).toContain('React et TypeScript');
+    expect(text).not.toContain('handleFrameMissing');
+    expect(text).not.toContain('content-missing');
+  });
+
+  it('complète un JSON-LD trop court avec le corps de la page', () => {
+    const html = `<html><body>
+      <script type="application/ld+json">${JSON.stringify({
+        '@type': 'JobPosting',
+        title: 'Assistant commercial',
+        description: `${'Mission d’alternance : accueil des clients et suivi des dossiers. Profil débutant, compétence relationnelle. '.repeat(6)}`,
+      })}</script>
+      <main>
+        <h2>Les missions du poste</h2>
+        <p>${'Organiser les rendez-vous clients et suivre les dossiers en alternance sur le secteur. '.repeat(12)}</p>
+        <p>Profil recherché : bac+2 et aisance orale. Compétence attendue : logiciel UNIQUE-CRM-942.</p>
+      </main>
+    </body></html>`;
+
+    const text = offerTextFromSources(html);
+    expect(text).toContain('UNIQUE-CRM-942');
+  });
 });
